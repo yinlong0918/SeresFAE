@@ -81,7 +81,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 #ptr { position: fixed; left: 50%; transform: translateX(-50%); top: -40px; z-index: 60; background: #1e293b; color: #fff; font-size: 13px; padding: 8px 18px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); transition: top .12s; }
 
 /* 行内编辑/状态 */
-.row-edit { font-size: 15px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #2563eb; font-weight: 600; white-space: nowrap; }
+.detail-edit { font-size: 16px !important; font-weight: 600; padding: 8px 14px; border: 1px solid #bfdbfe; border-radius: 8px; display: inline-block; }
 .status-sel { font-size: 13px; border: none; border-radius: 999px; padding: 4px 6px; max-width: 92px; appearance: auto; }
 .status-sel:focus { outline: 2px solid #93c5fd; }
 

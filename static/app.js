@@ -255,7 +255,6 @@ const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}
 
 /* ---------- 表格 + 排序 ---------- */
 const COLS = [
-  { k: "_edit", label: "" },
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
@@ -284,16 +283,14 @@ function sortRecords(list) {
 
 function renderList() {
   $("#empty").hidden = records.length > 0;
-  const head = COLS.map(c => c.k === "_edit"
-    ? `<th></th>`
-    : `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
+  const head = COLS.map(c =>
+    `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
   let body = "";
   for (const r of sortRecords(records)) {
     const open = expandedId === r.id;
     const sel = `<select class="status-sel badge ${statusCls(r.status)}" data-id="${r.id}">` +
       STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
     body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
-      <td><button class="row-edit edit" data-id="${r.id}">编辑</button></td>
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
       <td class="c-sym">${esc(r.symptom)}</td>
       <td>${sel}</td>
@@ -301,11 +298,11 @@ function renderList() {
       <td>${esc(r.reporter) || "—"}</td>
       <td class="c-date">${esc(r.report_date) || "—"}</td>
     </tr>`;
-    if (open) body += `<tr class="detail-row"><td colspan="7">
+    if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
         ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
-      <div class="meta"><span></span><a href="#" class="edit" data-id="${r.id}">编辑 ›</a></div>
+      <div class="meta"><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
     </td></tr>`;
   }
   $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
