@@ -218,14 +218,16 @@ async function loadChanges() {
       const ref = c.symptom != null
         ? `<span class="chg-ref">${esc(c.vehicle_no || "无车号")} ${esc((c.symptom || "").slice(0, 14))}</span>`
         : `<span class="chg-ref">#${c.record_id}（已删除）</span>`;
-      const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value.slice(0, 30))}`
-        : c.field === "删除" ? `删除记录 ${esc(c.old_value.slice(0, 30))}`
+      const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value)}`
+        : c.field === "删除" ? `删除记录 ${esc(c.old_value)}`
         : `${esc(c.field)}：<b>${esc(c.old_value) || "空"}</b> → <b>${esc(c.new_value) || "空"}</b>`;
       return `<div class="chg-row">
-        <div class="chg-t">${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}</div>
+        <div class="chg-t">${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}<span class="chg-arrow">›</span></div>
         <div class="chg-c">${diff} ${ref}</div>
       </div>`;
     }).join("") : '<div class="empty">还没有更改记录</div>';
+    $("#chg-list").querySelectorAll(".chg-row").forEach(el =>
+      el.onclick = () => el.classList.toggle("open"));
   } catch (e) {
     $("#chg-list").innerHTML = '<div class="load-err">加载失败</div>';
   }

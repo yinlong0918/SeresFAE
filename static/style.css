@@ -88,10 +88,13 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 /* 更改记录 */
 .chg-filters { display: flex; gap: 8px; margin: 4px 0 10px; }
 .chg-filters select, .chg-filters input { flex: 1; min-width: 0; font-size: 14px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
-.chg-row { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.chg-row { padding: 8px 0; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
 .chg-row:last-child { border-bottom: none; }
-.chg-t { font-size: 12px; color: #94a3b8; }
-.chg-c { font-size: 14px; margin-top: 2px; }
+.chg-t { font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+.chg-arrow { font-size: 14px; transition: transform .15s; }
+.chg-row.open .chg-arrow { transform: rotate(90deg); }
+.chg-c { font-size: 14px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
+.chg-row.open .chg-c { display: block; overflow: visible; }
 .chg-ref { color: #94a3b8; font-size: 12px; margin-left: 6px; }
 .sym { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 .detail { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-size: 14px; color: #4b5563; }
