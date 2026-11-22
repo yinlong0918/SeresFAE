@@ -262,3 +262,4 @@ button { cursor: pointer; font-size: 15px; }
 .sheet .ms input { display: none; width: auto; margin: 0; padding: 0; }
 #x-modal input[type="date"] { padding: 8px 10px; font-size: 14px; }
 #x-modal .sheet-actions .secondary, #x-modal .sheet-actions .primary { flex: 1; padding: 12px 6px; font-size: 14px; }
+.meta .detail-copy { font-size: 15px; }
