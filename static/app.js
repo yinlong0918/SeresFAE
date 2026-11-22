@@ -233,6 +233,13 @@ async function enterMain(user) {
     const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel =>
       sel.innerHTML = '<option value="">选择成员</option>' + opts + '<option value="__new">＋手动输入</option>');
+    syncMemberPicks();
+  });
+}
+function syncMemberPicks() {
+  document.querySelectorAll(".member-pick").forEach(sel => {
+    const v = $(sel.dataset.target)?.value || "";
+    sel.value = [...sel.options].some(o => o.value === v && v) ? v : "";
   });
 }
 document.querySelectorAll(".member-pick").forEach(sel =>
@@ -360,12 +367,12 @@ const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}
 
 /* ---------- 表格 + 排序 ---------- */
 const COLS = [
+  { k: "report_date", label: "日期" },
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
-  { k: "owner", label: "解决人" },
   { k: "reporter", label: "记录人" },
-  { k: "report_date", label: "日期" },
+  { k: "owner", label: "解决人" },
 ];
 const STATUSES = ["已记录", "处理中", "待定", "已解决"];
 const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
@@ -396,13 +403,15 @@ function renderList() {
     const open = expandedId === r.id;
     const sel = `<select class="status-sel badge ${statusCls(r.status)}" data-id="${r.id}">` +
       STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+    const [dPart, tPart] = (r.report_date || "").split(" ");
+    const dateCell = dPart ? `<div>${esc(dPart.slice(5))}</div>${tPart ? `<div class="d-tm">${esc(tPart.slice(0, 5))}</div>` : ""}` : "—";
     body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
+      <td class="c-date">${dateCell}</td>
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
-      <td class="c-sym">${esc(r.symptom)}</td>
+      <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
       <td>${sel}</td>
-      <td>${esc(r.owner) || "—"}</td>
       <td>${esc(r.reporter) || "—"}</td>
-      <td class="c-date">${esc(r.report_date ? r.report_date.slice(5, 16) : "") || "—"}</td>
+      <td>${esc(r.owner) || "—"}</td>
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
@@ -732,6 +741,7 @@ function openModal(r) {
   pendingPhotos = [];
   editingPhotos = [...(r?.photo_ids || [])];
   renderPhotoStrip(editingPhotos);
+  syncMemberPicks();
   $("#modal").hidden = false;
   ["#r-symptom", "#r-cause", "#r-action", "#r-remark"].forEach(s => $(s)._grow && $(s)._grow());
 }

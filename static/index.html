@@ -112,6 +112,10 @@
       <h2 id="m-title">新增记录</h2>
       <button id="m-close" class="ghost">✕</button>
     </div>
+    <div class="sheet-actions">
+      <button id="m-del" class="danger" hidden>删除</button>
+      <button id="m-save" class="primary">保存</button>
+    </div>
     <label>车编号<input id="r-vehicle" placeholder="如 174080" enterkeyhint="next"></label>
     <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
@@ -146,13 +150,9 @@
       <input id="r-photos" type="file" accept="image/*" multiple>
     </label>
     <div id="photo-strip" class="ph-strip" hidden></div>
-    <div class="sheet-actions">
-      <button id="m-del" class="danger" hidden>删除</button>
-      <button id="m-save" class="primary">保存</button>
-    </div>
   </div>
 </div>
 
-<script src="/static/app.js?v=32"></script>
+<script src="/static/app.js?v=33"></script>
 </body>
 </html>
