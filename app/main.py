@@ -443,7 +443,7 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
     ok = denied = 0
     with db.db() as conn:
         for rid in body.ids:
-            old = conn.execute("SELECT status, reporter, owner FROM records WHERE id=?", (rid,)).fetchone()
+            old = conn.execute("SELECT status, reporter, owner, symptom, action FROM records WHERE id=?", (rid,)).fetchone()
             if not old:
                 denied += 1
                 continue
