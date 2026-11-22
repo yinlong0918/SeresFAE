@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=75">
+<link rel="stylesheet" href="/static/style.css?v=77">
 </head>
 <body>
 
@@ -187,14 +187,6 @@
       <label>车编号（包含）
         <input id="x-vehicle" placeholder="模糊匹配">
       </label>
-      <label>故障现象（包含）
-        <input id="x-symptom" placeholder="模糊匹配">
-      </label>
-    </div>
-    <div class="grid2">
-      <label>状态
-        <select id="x-status"><option value="">全部</option><option>已记录</option><option>处理中</option><option>待定</option><option>已解决</option></select>
-      </label>
       <label>记录人
         <select id="x-reporter"><option value="">全部</option></select>
       </label>
@@ -202,12 +194,15 @@
     <label>解决人
       <select id="x-owner"><option value="">全部</option></select>
     </label>
+    <label>状态（可多选）<div class="ms" id="x-ms-status"></div></label>
+    <label>错误类型（可多选）<div class="ms" id="x-ms-cat"></div></label>
+    <label>解决办法（可多选）<div class="ms" id="x-ms-act"></div></label>
     <div id="x-count" class="muted" style="text-align:center;margin-bottom:10px"></div>
     <div class="sheet-actions">
+      <button id="x-clear" class="secondary">清空条件</button>
       <button id="x-all" class="secondary">导出全部</button>
       <button id="x-go" class="primary">导出筛选结果</button>
     </div>
-    <div style="text-align:center"><button id="x-clear" class="ghost gray" style="color:#6b7280;border-color:#d1d5db">清空条件</button></div>
   </div>
 </div>
 
@@ -219,6 +214,6 @@
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=76"></script>
+<script src="/static/app.js?v=77"></script>
 </body>
 </html>

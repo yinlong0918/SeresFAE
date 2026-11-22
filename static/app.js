@@ -134,13 +134,23 @@ const loadJs = src => new Promise((res, rej) => {
   document.head.appendChild(s);
 });
 
-let exportPool = [];
+let exportPool = [], catRules = {}, actRules = {}, updXCount = () => {};
+
+const msSet = id => new Set([...$(`#${id}`).querySelectorAll("input:not([data-all]):checked")].map(i => i.value));
 
 const xFilters = () => ({
   df: $("#x-date-from").value, dt: $("#x-date-to").value,
-  v: $("#x-vehicle").value.trim(), s: $("#x-symptom").value.trim(),
-  st: $("#x-status").value, rp: $("#x-reporter").value, ow: $("#x-owner").value,
+  v: $("#x-vehicle").value.trim(),
+  st: msSet("x-ms-status"), cats: msSet("x-ms-cat"), acts: msSet("x-ms-act"),
+  rp: $("#x-reporter").value, ow: $("#x-owner").value,
 });
+
+function matchKw(r, rules, fields, set) {
+  if (!set.size) return false;
+  const text = fields.map(k => r[k] || "").join(" ");
+  const hits = Object.keys(rules).filter(l => rules[l].some(kw => kw && text.includes(kw)));
+  return [...set].some(l => l === "其他" ? !hits.length : hits.includes(l));
+}
 
 function filterExport(list) {
   const f = xFilters();
@@ -148,10 +158,37 @@ function filterExport(list) {
     (!f.df || (r.report_date || "") >= f.df) &&
     (!f.dt || (r.report_date || "") <= f.dt + " 23:59") &&
     (!f.v || (r.vehicle_no || "").includes(f.v)) &&
-    (!f.s || (r.symptom || "").includes(f.s)) &&
-    (!f.st || r.status === f.st) &&
+    f.st.has(r.status) &&
     (!f.rp || r.reporter === f.rp) &&
-    (!f.ow || r.owner === f.ow));
+    (!f.ow || r.owner === f.ow) &&
+    matchKw(r, catRules, ["symptom", "cause"], f.cats) &&
+    matchKw(r, actRules, ["action", "remark"], f.acts));
+}
+
+function buildMs(id, items) {
+  $(`#${id}`).innerHTML =
+    `<label class="ms-all on"><input type="checkbox" data-all checked>全选</label>` +
+    items.map(v => `<label class="on"><input type="checkbox" value="${esc(v)}" checked>${esc(v)}</label>`).join("");
+}
+
+function onXChange(e) {
+  const cb = e.target;
+  if (cb.type === "checkbox") {
+    const ms = cb.closest(".ms");
+    if (cb.hasAttribute("data-all")) {
+      ms.querySelectorAll("input:not([data-all])").forEach(i => {
+        i.checked = cb.checked; i.closest("label").classList.toggle("on", cb.checked);
+      });
+    } else {
+      cb.closest("label").classList.toggle("on", cb.checked);
+      const boxes = [...ms.querySelectorAll("input:not([data-all])")];
+      const allCb = ms.querySelector("input[data-all]");
+      const all = boxes.every(i => i.checked);
+      allCb.checked = all;
+      allCb.closest("label").classList.toggle("on", all);
+    }
+  }
+  updXCount();
 }
 
 async function exportXlsx(list, w) {
@@ -162,7 +199,7 @@ async function exportXlsx(list, w) {
   ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
-  const fname = `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fname = `现场知识记录明细_${new Date().toISOString().slice(0, 10)}.xlsx`;
   if (w) {
     const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
@@ -182,24 +219,34 @@ async function exportXlsx(list, w) {
 }
 
 $("#btn-xlsx").onclick = async () => {
-  const r = await api("/api/records?q=&status=");
+  const [r, st] = await Promise.all([api("/api/records?q=&status="), api("/api/stats")]);
   exportPool = await r.json();
   if (!exportPool.length) { toast("没有记录可导出", false); return; }
+  const s = await st.json();
+  catRules = Object.fromEntries((s.categories || []).map(c => [c.label, (c.kw || "").split("|")]));
+  actRules = Object.fromEntries((s.actions || []).map(a => [a.label, (a.kw || "").split("|")]));
   const opts = k => [...new Set(exportPool.map(x => x[k]).filter(Boolean))].sort()
     .map(n => `<option>${esc(n)}</option>`).join("");
   $("#x-reporter").innerHTML = `<option value="">全部</option>` + opts("reporter");
   $("#x-owner").innerHTML = `<option value="">全部</option>` + opts("owner");
-  const upd = () => { $("#x-count").textContent = `筛选命中 ${filterExport(exportPool).length} / ${exportPool.length} 条`; };
-  $("#x-modal").querySelectorAll("input,select").forEach(el => { el.oninput = upd; el.onchange = upd; });
-  upd();
+  buildMs("x-ms-status", STATUSES);
+  buildMs("x-ms-cat", [...Object.keys(catRules), "其他"]);
+  buildMs("x-ms-act", [...Object.keys(actRules), "其他"]);
+  $("#x-modal").onchange = onXChange;
+  updXCount = () => { $("#x-count").textContent = `筛选命中 ${filterExport(exportPool).length} / ${exportPool.length} 条`; };
+  $("#x-modal").querySelectorAll("input,select").forEach(el => { el.oninput = updXCount; });
+  updXCount();
   $("#x-modal").hidden = false;
 };
 
 $("#x-close").onclick = () => { $("#x-modal").hidden = true; };
 $("#x-modal").onclick = e => { if (e.target === $("#x-modal")) $("#x-modal").hidden = true; };
 $("#x-clear").onclick = () => {
-  $("#x-modal").querySelectorAll("input,select").forEach(el => { el.value = ""; });
-  $("#x-count").textContent = `筛选命中 ${exportPool.length} / ${exportPool.length} 条`;
+  $("#x-modal").querySelectorAll("input:not([type=checkbox]),select").forEach(el => { el.value = ""; });
+  $("#x-modal").querySelectorAll(".ms input").forEach(i => {
+    i.checked = true; i.closest("label").classList.add("on");
+  });
+  updXCount();
 };
 $("#x-all").onclick = async () => {
   const w = window.open("", "_blank");
@@ -240,7 +287,7 @@ $("#btn-pdf").onclick = async () => {
     }
     const url = URL.createObjectURL(pdf.output("blob"));
     if (w) w.location.href = url;
-    else pdf.save(`现场支持统计_${new Date().toISOString().slice(0, 10)}.pdf`);
+    else pdf.save(`现场支持记录汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`);
     toast("已生成 PDF");
   } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
