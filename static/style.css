@@ -135,7 +135,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .chg-c { font-size: 14px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
 .chg-row.open .chg-c { display: block; overflow: visible; }
 .chg-ref { color: #94a3b8; font-size: 12px; margin-left: 6px; }
-.chg-list { max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.chg-list { max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sym { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 .detail { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-size: 14px; color: #4b5563; }
 .detail .row { margin-bottom: 4px; white-space: pre-wrap; }
@@ -207,7 +207,7 @@ button:disabled { opacity: .45; }
 .sheet-actions .primary { flex: 1; padding: 13px; }
 
 /* 相似历史 */
-.sim-list { margin: 6px 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; max-height: 190px; overflow-y: auto; }
+.sim-list { margin: 6px 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
 .sim-head { background: #eff6ff; padding: 6px 12px; font-size: 12px; color: #3b82f6; }
 .sim-item { display: block; width: 100%; text-align: left; background: #fff; border: none; border-top: 1px solid #e5e7eb; padding: 8px 12px; font-size: 13px; }
 .sim-item:active { background: #f0f9ff; }

@@ -132,8 +132,15 @@ const PTR_MIN = 72;
 function pullBlocked() {
   return $("#modal") && !$("#modal").hidden;
 }
+function inScrollable(node) {
+  for (let el = node; el && el !== document.body; el = el.parentElement) {
+    const oy = getComputedStyle(el).overflowY;
+    if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 2) return true;
+  }
+  return false;
+}
 document.addEventListener("touchstart", e => {
-  pullActive = !pullBlocked() && window.scrollY <= 0;
+  pullActive = !pullBlocked() && window.scrollY <= 0 && !inScrollable(e.target);
   pullStartY = e.touches[0].clientY; pullDy = 0;
 }, { passive: true });
 document.addEventListener("touchmove", e => {
