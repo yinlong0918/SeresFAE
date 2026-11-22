@@ -286,3 +286,8 @@ td.ck input { width: 18px; height: 18px; }
 .ffield { padding: 0 12px 4px; }
 .ff-chip { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
 .ff-chip b { cursor: pointer; font-weight: 700; }
+
+/* 桌面端：统计条目标签完整显示 */
+@media (min-width: 640px) {
+  #page-stats .stat-card:not(.wide) .bl { width: auto; max-width: 12em; flex: none; overflow: visible; white-space: normal; text-overflow: clip; }
+}
