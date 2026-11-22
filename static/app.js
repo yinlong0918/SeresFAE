@@ -971,27 +971,35 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
   const btn = $("#btn-voice");
   const ta = $("#quick-text");
-  let wantListening = false, rec = null, voiceToken = 0;
+  let wantListening = false, rec = null, voiceToken = 0, stoppingRec = null;
   let baseText = "", sessionSegs = [];   // baseText=开听前缀，sessionSegs=本轮已落定的段落（每段一行）
   const setUI = on => {
     btn.classList.toggle("rec", on);
     btn.textContent = on ? "🔴 语音输入中…再按一下结束" : "🎤 语音输入";
   };
+  const vlog = m => { const el = $("#voice-tip"); el.textContent = (el.textContent + " " + m).slice(-120); };
   const stop = tip => {
     wantListening = false;
     ++voiceToken;
     const r = rec; rec = null;
-    if (r) try { r.stop(); } catch (_) {}
+    if (r) {
+      stoppingRec = r;
+      try { r.abort(); } catch (_) {}
+      setTimeout(() => { if (stoppingRec === r) stoppingRec = null; }, 800);
+    }
     setUI(false);
     if (tip) $("#voice-tip").textContent = tip;
   };
   const start = () => {
     const token = ++voiceToken;
-    const stale = rec;
-    if (stale) try { stale.stop(); } catch (_) {}
+    if (stoppingRec) {   // iOS 上旧会话没释放完就起新实例会静默失效，等它 onend
+      setTimeout(() => { if (token === voiceToken) start(); }, 350);
+      return;
+    }
     rec = new SR();
     wantListening = true;
     setUI(true);
+    vlog("开始");
     rec.lang = "zh-CN";
     rec.continuous = true;
     rec.interimResults = true;
@@ -1004,29 +1012,38 @@ if (SR) {
         if (!t) continue;
         if (ev.results[i].isFinal) sessionSegs.push(t); else interim = t;
       }
+      if (sessionSegs.length === 1) vlog("出字");
       ta.value = baseText + sessionSegs.join("\n") + (interim ? (sessionSegs.length ? "\n" : "") + interim : "");
       ta.dispatchEvent(new Event("input"));
     };
     rec.onerror = ev => {
+      if (ev.target === stoppingRec) return;
       if (rec !== ev.target) return;
+      vlog("错误:" + ev.error);
       if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(ev.error))
         stop("⚠️ 语音识别失败：" + ev.error);
     };
     rec.onend = ev => {
-      if (rec !== ev.target) return;   // 已被新会话顶替的旧对象，不碰全局状态
-      rec = null;
-      if (!wantListening || token !== voiceToken) return;
-      // 停顿会结束本轮（手机端尤其明显）；iOS 上旧对象无法重启，换新实例继续听
+      if (ev.target === stoppingRec) { stoppingRec = null; return; }
+      if (rec !== ev.target) return;
+      vlog("结束");
+      if (!wantListening || token !== voiceToken) { rec = null; return; }
+      // 停顿会结束本轮（手机端尤其明显）；先试同对象续听，不行再换新实例（同 R08）
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
       sessionSegs = [];
-      setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
+      try { rec.start(); vlog("续听"); }
+      catch (_) {
+        rec = null;
+        setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
+      }
     };
     try { rec.start(); }
-    catch (e) { stop("⚠️ 语音识别启动失败：" + (e.message || e)); }
+    catch (e) { rec = null; stop("⚠️ 语音识别启动失败：" + (e.message || e)); }
   };
   btn.onclick = () => {
     if (wantListening) stop();
     else {
+      $("#voice-tip").textContent = "";
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
       sessionSegs = [];
       start();
