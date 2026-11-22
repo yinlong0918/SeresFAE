@@ -786,6 +786,7 @@ if (SR) {
       ta.value = startText + finals.trim() + (interim ? " " + interim.trim() : "");
       ta.dispatchEvent(new Event("input"));
     };
+    let silentEnds = 0;
     const keepAlive = () => {
       if (wantListening) {
         startText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";   // 已写进框的算已提交，新一轮只接新内容
@@ -793,8 +794,24 @@ if (SR) {
       }
       setUI(false);
     };
-    rec.onend = keepAlive; rec.onerror = keepAlive;   // 静音自动断开时重启，保持"一直听"
-    try { rec.start(); wantListening = true; setUI(true); } catch (_) {}
+    rec.onend = () => {
+      // 秒断（根本没开始听）连续发生说明是环境被拒，不再重启
+      if (wantListening && ++silentEnds > 3) { wantListening = false; setUI(false); $("#voice-tip").textContent = "⚠️ 语音服务连不上（需要能访问苹果的语音识别服务器）"; return; }
+      keepAlive();
+    };
+    rec.onerror = ev => {
+      const code = ev?.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        wantListening = false;
+        setUI(false);
+        $("#voice-tip").textContent = "⚠️ 麦克风/语音识别权限被拒：设置 → Safari → 麦克风与语音识别里打开";
+        return;
+      }
+      if (code === "network") { $("#voice-tip").textContent = "⚠️ 语音服务网络不通"; }
+      keepAlive();
+    };
+    try { rec.start(); wantListening = true; setUI(true); }
+    catch (e) { $("#voice-tip").textContent = "⚠️ 无法启动语音识别：" + (e.message || e); }
   };
   btn.onclick = () => {
     if (wantListening) {
