@@ -272,3 +272,13 @@ tr.rec.sel td { background: #eff6ff; }
 td.ck { width: 30px; text-align: center; }
 td.ck input { width: 18px; height: 18px; }
 @media (min-width: 640px) { #batch-bar { max-width: 720px; margin: 0 auto; left: 0; right: 0; } }
+
+/* 列宽收紧 + 列分隔 */
+.tbl td { padding: 9px 5px; }
+.tbl th { padding: 9px 5px; }
+.tbl .c-vno { max-width: 86px; white-space: normal; word-break: break-all; }
+.tbl th + th, .tbl td + td { border-left: 1px solid #e5e7eb; }
+.tbl tr.rec td:nth-child(odd) { background: #fff; }
+.tbl tr.rec td:nth-child(even) { background: #f8fafc; }
+.tbl tr.rec.sel td, .tbl tr.rec.sel td:nth-child(even) { background: #dbeafe; }
+.tbl tr.rec.open td, .tbl tr.rec.open td:nth-child(even) { background: #eff6ff; }
