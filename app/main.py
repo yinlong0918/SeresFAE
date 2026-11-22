@@ -402,6 +402,8 @@ class BatchIn(BaseModel):
     status: str = ""
     reporter: str = ""
     owner: str = ""
+    symptom: str = ""
+    action: str = ""
     delete: bool = False
 
 
@@ -452,6 +454,18 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                     continue
                 sets["status"] = body.status
                 logs.append(("状态", old["status"], body.status))
+            if body.symptom and (old["symptom"] or "") != body.symptom:
+                if not (is_admin or (old["reporter"] or "") in names):
+                    denied += 1
+                    continue
+                sets["symptom"] = body.symptom
+                logs.append(("故障现象", old["symptom"] or "", body.symptom))
+            if body.action and (old["action"] or "") != body.action:
+                if not (is_admin or (old["reporter"] or "") in names or (old["owner"] or "") in names):
+                    denied += 1
+                    continue
+                sets["action"] = body.action
+                logs.append(("处理措施", old["action"] or "", body.action))
             if is_admin:
                 if body.reporter and (old["reporter"] or "") != body.reporter:
                     sets["reporter"] = body.reporter

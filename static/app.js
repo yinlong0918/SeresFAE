@@ -706,6 +706,7 @@ const COLS = [
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
   { k: "reporter", label: "记录人" },
+  { k: "action", label: "解决措施" },
   { k: "owner", label: "解决人" },
 ];
 const STATUSES = ["已记录", "处理中", "待定", "已解决"];
@@ -750,9 +751,10 @@ function renderList() {
       <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
       <td>${sel}</td>
       <td>${esc(r.reporter) || "—"}</td>
+      <td class="c-sym"><div class="c-sym-in">${esc(r.action) || "—"}</div></td>
       <td>${esc(r.owner) || "—"}</td>
     </tr>`;
-    if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 7 : 6}">
+    if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 8 : 7}">
       <div class="detail">
         ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
@@ -847,12 +849,14 @@ $("#b-set").onclick = async () => {
     $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
   }
   $("#b-status").value = "";
+  $("#b-symptom").value = "";
+  $("#b-action").value = "";
   $("#b-modal").hidden = false;
 };
 $("#b-apply").onclick = async () => {
-  const body = { ids: [...selectedIds], status: $("#b-status").value,
-    reporter: $("#b-reporter").value, owner: $("#b-owner").value };
-  if (!body.status && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
+  const body = { ids: [...selectedIds], status: $("#b-status").value, symptom: $("#b-symptom").value.trim(),
+    action: $("#b-action").value.trim(), reporter: $("#b-reporter").value, owner: $("#b-owner").value };
+  if (!body.status && !body.symptom && !body.action && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
   $("#b-modal").hidden = true;
   const r = await api("/api/records/batch", { method: "POST", body });
   const d = await r.json().catch(() => ({}));
