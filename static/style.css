@@ -167,7 +167,8 @@ label > select.member-pick { width: 100%; box-sizing: border-box; font-size: 14p
 .detail .row { margin-bottom: 4px; white-space: pre-wrap; }
 .detail .k { color: #9ca3af; display: inline-block; min-width: 4.5em; }
 .detail .row-block .k { display: block; margin-bottom: 2px; }
-.meta { margin-top: 8px; font-size: 12px; color: #9ca3af; display: flex; justify-content: space-between; gap: 16px; }
+.meta { margin-top: 8px; font-size: 12px; color: #9ca3af; display: flex; justify-content: flex-start; gap: 8px; }
+.meta > span:last-child { margin-left: auto; }
 .meta .edit { color: #2563eb; text-decoration: none; border: 1px solid #2563eb; border-radius: 6px; padding: 0; width: 58px; height: 28px; font-size: 13px; font-weight: 500; font-family: inherit; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 .empty { text-align: center; color: #9ca3af; padding: 40px; }
 
@@ -262,7 +263,8 @@ button { cursor: pointer; font-size: 15px; }
 .sheet .ms input { display: none; width: auto; margin: 0; padding: 0; }
 #x-modal input[type="date"] { padding: 8px 10px; font-size: 14px; }
 #x-modal .sheet-actions .secondary, #x-modal .sheet-actions .primary { flex: 1; padding: 12px 6px; font-size: 14px; }
-.meta .detail-copy { font-size: 15px; }
+.meta .detail-copy { font-size: 15px; color: #16a34a; border-color: #16a34a; }
+#btn-xlsx { background: #fbbf24; border-color: #fbbf24; color: #78350f; font-weight: 600; }
 
 /* 批量模式 */
 #batch-bar { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 60; background: #1f2937; color: #fff; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
