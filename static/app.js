@@ -33,7 +33,7 @@ function enableClearable(el) {
   wrap.appendChild(btn);
   sync();
 }
-["#q", "#quick-text", "#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-remark"]
+["#q", "#quick-text", "#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-remark"]
   .forEach(s => enableClearable($(s)));
 
 /* 文本域：默认一行，随内容自动长高 */
@@ -238,24 +238,19 @@ async function enterMain(user) {
   if (user.role === "admin") refreshPendingBadge();
   fetch("/api/auth/users").then(r => r.json()).then(us => {
     const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
-    document.querySelectorAll(".member-pick").forEach(sel =>
-      sel.innerHTML = '<option value="">选择成员</option>' + opts + '<option value="__new">＋手动输入</option>');
-    syncMemberPicks();
+    document.querySelectorAll(".member-pick").forEach(sel => {
+      sel.innerHTML = '<option value="">选择成员</option>' + opts;
+      setMemberSelect(sel, sel._want || "");
+    });
   });
 }
-function syncMemberPicks() {
-  document.querySelectorAll(".member-pick").forEach(sel => {
-    const v = $(sel.dataset.target)?.value || "";
-    sel.value = [...sel.options].some(o => o.value === v && v) ? v : "";
-  });
+/* 成员下拉即字段本身：值不在选项里时补一个临时项 */
+function setMemberSelect(sel, val) {
+  sel._want = val || "";
+  if (val && ![...sel.options].some(o => o.value === val))
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(val)}">${esc(val)}</option>`);
+  sel.value = val || "";
 }
-document.querySelectorAll(".member-pick").forEach(sel =>
-  sel.onchange = () => {
-    const t = $(sel.dataset.target);
-    if (sel.value === "__new") { t.value = ""; t.focus(); }
-    else if (sel.value) t.value = sel.value;
-    sel.value = "";
-  });
 
 function updatePendingBadge(n) {
   const b = $("#me-badge");
@@ -798,8 +793,8 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  $("#r-owner").value = r?.owner || (currentUser?.display_name || currentUser?.nickname || "");
-  $("#r-expected").value = r?.expected_owner || "";
+  setMemberSelect($("#r-owner"), r?.owner || (currentUser?.display_name || currentUser?.nickname || ""));
+  setMemberSelect($("#r-expected"), r?.expected_owner || "");
   $("#r-status").value = r?.status || "已记录";
   const adm = currentUser?.role === "admin";
   const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
@@ -809,8 +804,7 @@ function openModal(r) {
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
   const ownerLock = !!r && !adm;
   $("#r-owner").disabled = ownerLock;
-  document.querySelectorAll('.member-pick').forEach(s =>
-    s.disabled = s.dataset.target === "#r-owner" ? ownerLock : !repOk);
+  $("#r-expected").disabled = !repOk;
   ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !(repOk || solOk));
   $("#r-remark").disabled = !(repOk || solOk);
   $("#r-remark").value = r?.remark || "";
@@ -821,7 +815,6 @@ function openModal(r) {
   pendingPhotos = [];
   editingPhotos = [...(r?.photo_ids || [])];
   renderPhotoStrip(editingPhotos);
-  syncMemberPicks();
   $("#modal").hidden = false;
   ["#r-symptom", "#r-cause", "#r-action", "#r-remark"].forEach(s => $(s)._grow && $(s)._grow());
 }
