@@ -387,9 +387,14 @@ function parseQuick(text) {
   }
   // 顺序解析：①车编号 ②现象 ③原因 ④解决方案 ⑤状态(可省)
   const head = pos.shift() || "";
-  const nums = head.match(/\d{5,7}/g) || [];
-  if (!out.vehicle_no) out.vehicle_no = nums[0] || "";
-  const lead = /^无车编?号?$/.test(head) ? "" : head.replace(/\d{5,7}/g, " ").replace(/^(现象)?\s*[：:]?\s*/, "").trim();
+  let nums = [], lead;
+  if (!out.vehicle_no && /^\d+$/.test(head)) {
+    out.vehicle_no = head; lead = "";
+  } else {
+    nums = head.match(/\d{5,7}/g) || [];
+    if (!out.vehicle_no) out.vehicle_no = nums[0] || "";
+    lead = /^无车编?号?$/.test(head) ? "" : head.replace(/\d{5,7}/g, " ").replace(/^[\s，,、：:；;。]+/, "").trim();
+  }
   const ordered = [lead, ...pos].filter(Boolean);
   if (!out.symptom) out.symptom = ordered.shift() || "";
   if (!out.cause) out.cause = ordered.shift() || "";
