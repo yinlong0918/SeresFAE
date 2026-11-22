@@ -267,7 +267,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
             """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, created_by)
                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             body.owner.strip() or uname, body.expected_owner.strip(), body.status, body.remark.strip(),
+             body.owner.strip() or uname, body.owner.strip() or uname, body.status, body.remark.strip(),
              uname, body.report_date.strip(), user["id"]),
         )
         rid = cur.lastrowid

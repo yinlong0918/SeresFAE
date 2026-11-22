@@ -240,17 +240,39 @@ async function enterMain(user) {
     const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel => {
       sel.innerHTML = '<option value="">选择成员</option>' + opts;
-      setMemberSelect(sel, sel._want || "");
+      const inp = sel.dataset.target ? $(sel.dataset.target) : null;
+      const v = inp?.value || "";
+      sel.value = [...sel.options].some(o => o.value === v) ? v : "";
     });
   });
 }
-/* 成员下拉即字段本身：值不在选项里时补一个临时项 */
-function setMemberSelect(sel, val) {
-  sel._want = val || "";
-  if (val && ![...sel.options].some(o => o.value === val))
-    sel.insertAdjacentHTML("beforeend", `<option value="${esc(val)}">${esc(val)}</option>`);
-  sel.value = val || "";
+/* 人员字段 = 输入框（真值）+ 成员下拉（快捷填充）+ ＋手动输入 */
+function setMemberField(input, val) {
+  input.value = val || "";
+  const sel = input.closest(".pickrow")?.querySelector(".member-pick");
+  if (sel) sel.value = [...sel.options].some(o => o.value === val) ? val : "";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 }
+function lockPickRow(input, lock) {
+  input.disabled = lock;
+  input.closest(".pickrow")?.querySelectorAll("select,button").forEach(el => el.disabled = lock);
+}
+document.addEventListener("change", e => {
+  const sel = e.target.closest(".member-pick");
+  if (sel?.dataset.target) {
+    const inp = $(sel.dataset.target);
+    inp.value = sel.value;
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+});
+document.addEventListener("click", e => {
+  const plus = e.target.closest(".pick-plus");
+  if (plus?.dataset.target) {
+    const inp = $(plus.dataset.target);
+    inp.focus();
+    inp.select();
+  }
+});
 
 function updatePendingBadge(n) {
   const b = $("#me-badge");
@@ -793,18 +815,18 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  setMemberSelect($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
-  setMemberSelect($("#r-expected"), r?.owner || "");
+  setMemberField($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
+  setMemberField($("#r-expected"), r?.owner || "");
   $("#r-status").value = r?.status || "已记录";
   const adm = currentUser?.role === "admin";
   const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
-  ["#r-vehicle", "#r-symptom", "#r-expected", "#r-date", "#r-status"]
+  ["#r-vehicle", "#r-symptom", "#r-date", "#r-status"]
     .forEach(s => $(s).disabled = !repOk);
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
   const ownerLock = !!r && !adm;
-  $("#r-owner").disabled = ownerLock;
-  $("#r-expected").disabled = !repOk;
+  lockPickRow($("#r-owner"), ownerLock);
+  lockPickRow($("#r-expected"), !repOk);
   ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !(repOk || solOk));
   $("#r-remark").disabled = !(repOk || solOk);
   $("#r-remark").value = r?.remark || "";
@@ -824,7 +846,7 @@ $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = 
 $("#m-save").onclick = async () => {
   const body = {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
-    action: $("#r-action").value, owner: $("#r-expected").value, expected_owner: $("#r-expected").value,
+    action: $("#r-action").value, owner: $("#r-expected").value,
     reporter: $("#r-owner").value, status: $("#r-status").value,
     remark: $("#r-remark").value, report_date: $("#r-date").value.replace("T", " "),
   };
