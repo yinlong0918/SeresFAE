@@ -245,13 +245,14 @@ def stats(user=Depends(auth.current_user)):
 
 @app.post("/api/records", status_code=201)
 def create_record(body: RecordIn, user=Depends(auth.current_user)):
+    uname = user.get("display_name") or user["nickname"]
     with db.db() as conn:
         cur = conn.execute(
             """INSERT INTO records (vehicle_no, symptom, cause, action, owner, status, remark, reporter, report_date, created_by)
                VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             body.owner.strip(), body.status, body.remark.strip(),
-             user.get("display_name") or user["nickname"], body.report_date.strip(), user["id"]),
+             body.owner.strip() or uname, body.status, body.remark.strip(),
+             uname, body.report_date.strip(), user["id"]),
         )
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (cur.lastrowid,)).fetchone())
 
