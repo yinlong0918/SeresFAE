@@ -349,15 +349,17 @@ $("#q").oninput = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 250);
 /* ---------- 快速记录 ---------- */
 function parseQuick(text) {
   const LAB = { 车编号: "vehicle_no", 车辆编号: "vehicle_no", 现象: "symptom", 原因: "cause",
-    解决方案: "action", 处理措施: "action", 措施: "action", 状态: "status_kw", 备注: "remark" };
+    解决方案: "action", 处理措施: "action", 措施: "action", 方案: "action", 状态: "status_kw", 备注: "remark" };
   const out = { vehicle_no: "", symptom: "", cause: "", action: "", status_kw: "", remark: "" };
   const pos = [];
   for (let seg of text.split(/\n+|\t+|\s{2,}/)) {
     seg = seg.replace(/^\d{1,2}\s*[、．.]\s*/, "").trim();
     if (!seg) continue;
-    const m = seg.match(/^(车辆编号|车编号|现象|原因|解决方案|处理措施|措施|状态|备注)\s*[：:]\s*(.*)$/s);
-    if (m) { const f = LAB[m[1]]; if (!out[f]) out[f] = m[2].trim(); }
-    else pos.push(seg);
+    const m = seg.match(/^(车辆编号|车编号|现象|原因|解决方案|处理措施|措施|方案|状态|备注)\s*[：:：]?\s*(.*)$/s);
+    if (m) {
+      const f = LAB[m[1]], v = m[2].trim();
+      if (!out[f]) out[f] = /^(无|没有|暂无|-)$/.test(v) ? "" : v;
+    } else pos.push(seg);
   }
   // 顺序解析：①车编号 ②现象 ③原因 ④解决方案 ⑤状态(可省)
   const head = pos.shift() || "";
@@ -370,13 +372,15 @@ function parseQuick(text) {
   if (!out.action) out.action = ordered.shift() || "";
   // 剩余段都归状态/备注
   const tail = [out.status_kw, ...ordered].filter(Boolean).join(" ");
-  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(tail + " " + out.action + " " + out.symptom);
-  const solved = !neg && /已解决|已修复|修复了?|解决了|恢复正常|恢复正常|恢复|OK|已过标定|过标定/i.test(tail + " " + out.action);
+  const scan = tail + " " + out.action + " " + out.symptom;
+  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(scan);
+  const solved = !neg && /已解决|已修复|修复了?|解决了|恢复正常|恢复正常|恢复|OK|已过标定|过标定/i.test(scan);
   const status = solved ? "已解决" : neg || /处理中|待排查|待确认|交接/.test(tail) ? "处理中" : "已记录";
   // 从各字段尾部剥离状态词
   for (const f of ["symptom", "cause", "action"])
     out[f] = out[f].replace(/[，,；;。\s]*(已解决|已修复|已记录|处理中|已过标定|过标定)\s*$/, "").trim();
-  if (!out.remark && ordered.length) out.remark = ordered.join("；");
+  const rest = ordered.filter(s => !/^(已解决|已修复|已记录|处理中|已过标定|过标定)$/.test(s));
+  if (!out.remark && rest.length) out.remark = rest.join("；");
   if (nums.length > 1) out.remark = (out.remark ? out.remark + "；" : "") + "同批车号: " + nums.slice(1).join("、");
   return { ...out, status };
 }
