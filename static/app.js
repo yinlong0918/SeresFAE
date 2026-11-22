@@ -1175,7 +1175,7 @@ function stackedDaily(items) {
     const total = Object.values(days[d]).reduce((a, b) => a + b, 0);
     const segs = ["已记录", "处理中", "待定", "已解决"].filter(s => days[d][s]).map(s =>
       `<span class="sb-seg" style="width:${(days[d][s] / max * 100).toFixed(1)}%;background:${STATUS_COLORS[s]}"></span>`).join("");
-    return `<div class="sb-row"><span class="sb-d">${d.slice(5)}</span><span class="sb-bar">${segs}</span><span class="sb-n">${total}</span></div>`;
+    return `<div class="sb-row link" data-date="${d}"><span class="sb-d">${d.slice(5)}</span><span class="sb-bar">${segs}</span><span class="sb-n">${total}</span></div>`;
   }).join("") +
   `<div class="dg-legend" style="margin-top:8px">${Object.keys(STATUS_COLORS).map(s =>
     `<div class="dg-l"><i style="background:${STATUS_COLORS[s]}"></i>${s}</div>`).join("")}</div>`;
@@ -1211,6 +1211,14 @@ async function loadStatsPage() {
         fieldFilter = null;
         $("#q").value = el.dataset.kw;
       }
+      filterStatus = "";
+      showPage("records");
+      loadChips(); loadRecords();
+    });
+  $("#stats-body").querySelectorAll(".sb-row.link").forEach(el =>
+    el.onclick = () => {
+      fieldFilter = { k: "date", label: "日期", v: el.dataset.date };
+      $("#q").value = "";
       filterStatus = "";
       showPage("records");
       loadChips(); loadRecords();

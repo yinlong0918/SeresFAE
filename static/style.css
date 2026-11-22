@@ -289,5 +289,7 @@ td.ck input { width: 18px; height: 18px; }
 
 /* 桌面端：统计条目标签完整显示 */
 @media (min-width: 640px) {
-  #page-stats .stat-card:not(.wide) .bl { width: auto; max-width: 12em; flex: none; overflow: visible; white-space: normal; text-overflow: clip; }
+  #page-stats .stat-card:not(.wide) .bl { width: 10em; flex: none; overflow: visible; white-space: normal; text-overflow: clip; }
 }
+.sb-row.link { cursor: pointer; }
+.sb-row.link .sb-d { color: #2563eb; }
