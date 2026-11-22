@@ -40,6 +40,22 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 
 .list { padding: 0 12px; }
 .date-head { font-size: 13px; color: #6b7280; padding: 12px 2px 6px; font-weight: 600; }
+
+/* 表格 */
+.tbl-wrap { margin: 0 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.tbl { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; min-width: 560px; }
+.tbl th { background: #1e3a5f; color: #fff; padding: 9px 8px; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: 0; user-select: none; cursor: pointer; }
+.tbl th .arr { font-size: 10px; margin-left: 3px; opacity: .8; }
+.tbl td { padding: 9px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+.tbl tr.rec:active { background: #f0f9ff; }
+.tbl tr.rec.open { background: #eff6ff; }
+.tbl .c-vno { font-weight: 700; color: #1e3a5f; white-space: nowrap; }
+.tbl .c-vno.none { color: #9ca3af; font-weight: 400; }
+.tbl .c-sym { min-width: 160px; max-width: 260px; line-height: 1.4; white-space: pre-wrap; }
+.tbl .c-date { white-space: nowrap; font-size: 12px; color: #6b7280; }
+.tbl .badge { font-size: 11px; padding: 2px 8px; }
+.detail-row td { background: #f8fafc; padding: 10px 14px; border-bottom: 2px solid #e5e7eb; }
+
 .card { background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
 .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .vno { font-weight: 700; font-size: 16px; color: #1e3a5f; }

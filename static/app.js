@@ -138,28 +138,62 @@ async function loadRecords() {
 
 const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}</div>` : "";
 
+/* ---------- 表格 + 排序 ---------- */
+const COLS = [
+  { k: "vehicle_no", label: "车编号" },
+  { k: "symptom", label: "故障现象" },
+  { k: "status", label: "状态" },
+  { k: "owner", label: "输入人" },
+  { k: "reporter", label: "记录人" },
+  { k: "report_date", label: "日期" },
+];
+let sortKey = "report_date", sortDir = -1;
+
+function sortRecords(list) {
+  const cmp = (a, b) => {
+    const va = a[sortKey] || "", vb = b[sortKey] || "";
+    if (sortKey === "vehicle_no") {
+      const na = parseInt(va), nb = parseInt(vb);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      if (!isNaN(na)) return -1;
+      if (!isNaN(nb)) return 1;
+      return va.localeCompare(vb, "zh");
+    }
+    return va.localeCompare(vb, "zh");
+  };
+  return [...list].sort((a, b) => cmp(a, b) * sortDir || (b.id - a.id));
+}
+
 function renderList() {
   $("#empty").hidden = records.length > 0;
-  let html = "", lastDate = " ";
-  for (const r of records) {
-    const d = r.report_date || "未填日期";
-    if (d !== lastDate) { html += `<div class="date-head">${esc(d)}</div>`; lastDate = d; }
+  const head = COLS.map(c =>
+    `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
+  let body = "";
+  for (const r of sortRecords(records)) {
     const open = expandedId === r.id;
-    html += `<div class="card" data-id="${r.id}">
-      <div class="card-head">
-        <span class="vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "无车编号"}</span>
-        <span class="badge ${r.status === "已解决" ? "ok" : "wip"}">${esc(r.status)}</span>
+    body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
+      <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
+      <td class="c-sym">${esc(r.symptom)}</td>
+      <td><span class="badge ${r.status === "已解决" ? "ok" : "wip"}">${esc(r.status)}</span></td>
+      <td>${esc(r.owner) || "—"}</td>
+      <td>${esc(r.reporter) || "—"}</td>
+      <td class="c-date">${esc(r.report_date) || "—"}</td>
+    </tr>`;
+    if (open) body += `<tr class="detail-row"><td colspan="6">
+      <div class="detail">
+        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("输入人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
-      <div class="sym">${esc(r.symptom)}</div>
-      ${open ? `<div class="detail">${row("原因", r.cause)}${row("措施", r.action)}${row("输入人", r.owner)}${row("备注", r.remark)}</div>` : ""}
-      <div class="meta">
-        <span>${esc(r.reporter) || ""}${open && r.report_date ? " · " + esc(r.report_date) : ""}</span>
-        ${open ? `<a href="#" class="edit" data-id="${r.id}">编辑 ›</a>` : ""}
-      </div>
-    </div>`;
+      <div class="meta"><span></span><a href="#" class="edit" data-id="${r.id}">编辑 ›</a></div>
+    </td></tr>`;
   }
-  $("#list").innerHTML = html;
-  $("#list").querySelectorAll(".card").forEach(el =>
+  $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  $("#list").querySelectorAll("th").forEach(el =>
+    el.onclick = () => {
+      const k = el.dataset.k;
+      if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k === "report_date" ? -1 : 1; }
+      renderList();
+    });
+  $("#list").querySelectorAll("tr.rec").forEach(el =>
     el.onclick = e => {
       if (e.target.classList.contains("edit")) return;
       expandedId = expandedId === +el.dataset.id ? null : +el.dataset.id;
