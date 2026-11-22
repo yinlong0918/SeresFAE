@@ -229,7 +229,7 @@ def stats(user=Depends(auth.current_user)):
         by_reporter = [{"label": k or "未署名", "count": v} for k, v in
                        conn.execute("SELECT reporter, COUNT(*) FROM records GROUP BY reporter ORDER BY 2 DESC").fetchall()]
         by_date = [{"date": k, "count": v} for k, v in
-                   conn.execute("SELECT report_date, COUNT(*) FROM records WHERE report_date != '' GROUP BY report_date ORDER BY 1").fetchall()]
+                   conn.execute("SELECT substr(report_date,1,10), COUNT(*) FROM records WHERE report_date != '' GROUP BY 1 ORDER BY 1").fetchall()]
     return {
         "total": len(rows), "by_status": by_status, "by_reporter": by_reporter, "by_date": by_date,
         "categories": _count_kw(rows, ("symptom", "cause"), CATS),

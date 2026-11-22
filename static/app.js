@@ -298,7 +298,7 @@ function renderList() {
       <td>${sel}</td>
       <td>${esc(r.owner) || "—"}</td>
       <td>${esc(r.reporter) || "—"}</td>
-      <td class="c-date">${esc(r.report_date) || "—"}</td>
+      <td class="c-date">${esc(r.report_date ? r.report_date.slice(5, 16) : "") || "—"}</td>
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
@@ -367,7 +367,8 @@ $("#quick-text").oninput = previewQuick;
 $("#btn-quick-save").onclick = async () => {
   const p = parseQuick($("#quick-text").value);
   if (!p.symptom) p.symptom = $("#quick-text").value.trim();
-  const r = await api("/api/records", { method: "POST", body: { ...p, report_date: new Date().toISOString().slice(0, 10) } });
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", " ");
+  const r = await api("/api/records", { method: "POST", body: { ...p, report_date: now } });
   if (!r.ok) { $("#quick-msg").textContent = "保存失败"; return; }
   $("#quick-text").value = "";
   previewQuick();
@@ -525,7 +526,9 @@ function openModal(r) {
   $("#r-expected").value = r?.expected_owner || "";
   $("#r-status").value = r?.status || "已记录";
   $("#r-remark").value = r?.remark || "";
-  $("#r-date").value = r?.report_date || new Date().toISOString().slice(0, 10);
+  $("#r-date").value = r?.report_date
+    ? (r.report_date.includes(" ") ? r.report_date.replace(" ", "T") : r.report_date + "T00:00")
+    : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $("#modal").hidden = false;
 }
 $("#m-close").onclick = () => $("#modal").hidden = true;
@@ -535,7 +538,7 @@ $("#m-save").onclick = async () => {
   const body = {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
     action: $("#r-action").value, owner: $("#r-owner").value, expected_owner: $("#r-expected").value, status: $("#r-status").value,
-    remark: $("#r-remark").value, report_date: $("#r-date").value,
+    remark: $("#r-remark").value, report_date: $("#r-date").value.replace("T", " "),
   };
   if (!body.symptom.trim()) { alert("请填写故障现象"); return; }
   const r = editingId
