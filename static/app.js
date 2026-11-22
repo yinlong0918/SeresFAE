@@ -804,9 +804,13 @@ function openModal(r) {
   const adm = currentUser?.role === "admin";
   const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
-  ["#r-vehicle", "#r-symptom", "#r-owner", "#r-expected", "#r-date", "#r-status"]
+  ["#r-vehicle", "#r-symptom", "#r-expected", "#r-date", "#r-status"]
     .forEach(s => $(s).disabled = !repOk);
-  document.querySelectorAll('.member-pick').forEach(s => s.disabled = !repOk);
+  // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
+  const ownerLock = !!r && !adm;
+  $("#r-owner").disabled = ownerLock;
+  document.querySelectorAll('.member-pick').forEach(s =>
+    s.disabled = s.dataset.target === "#r-owner" ? ownerLock : !repOk);
   ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !(repOk || solOk));
   $("#r-remark").disabled = !(repOk || solOk);
   $("#r-remark").value = r?.remark || "";
