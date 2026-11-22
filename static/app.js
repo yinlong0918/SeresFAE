@@ -744,7 +744,7 @@ function renderList() {
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
-      <div class="meta"><a href="#" class="edit detail-copy" data-id="${r.id}">📋 拷贝</a><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
+      <div class="meta"><a href="#" class="edit detail-copy" data-id="${r.id}">拷贝</a><a href="#" class="edit detail-edit" data-id="${r.id}">编辑</a><span></span></div>
     </td></tr>`;
   }
   $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
