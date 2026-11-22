@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=37">
+<link rel="stylesheet" href="/static/style.css?v=38">
 </head>
 <body>
 
@@ -68,6 +68,15 @@
   <!-- 页4：我的 -->
   <div id="page-me" class="page" hidden>
     <div class="stats-body">
+      <div class="stat-card" id="card-changes">
+        <h3>更改记录</h3>
+        <div class="chg-filters">
+          <select id="chg-user"><option value="">全部成员</option></select>
+          <input id="chg-date" type="date">
+          <button id="chg-clear" class="ghost">清除</button>
+        </div>
+        <div id="chg-list" class="chg-list"></div>
+      </div>
       <div class="stat-card">
         <h3>当前账号</h3>
         <div class="me-row">
@@ -83,15 +92,6 @@
       <div class="stat-card" id="card-members" hidden>
         <h3>成员管理</h3>
         <div id="member-list"></div>
-      </div>
-      <div class="stat-card" id="card-changes">
-        <h3>更改记录</h3>
-        <div class="chg-filters">
-          <select id="chg-user"><option value="">全部成员</option></select>
-          <input id="chg-date" type="date">
-          <button id="chg-clear" class="ghost">清除</button>
-        </div>
-        <div id="chg-list" class="chg-list"></div>
       </div>
     </div>
   </div>
@@ -153,6 +153,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=37"></script>
+<script src="/static/app.js?v=38"></script>
 </body>
 </html>

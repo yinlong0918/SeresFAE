@@ -135,6 +135,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .chg-c { font-size: 14px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
 .chg-row.open .chg-c { display: block; overflow: visible; }
 .chg-ref { color: #94a3b8; font-size: 12px; margin-left: 6px; }
+.chg-list { max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .sym { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 .detail { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-size: 14px; color: #4b5563; }
 .detail .row { margin-bottom: 4px; white-space: pre-wrap; }
