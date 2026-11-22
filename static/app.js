@@ -783,7 +783,7 @@ attachSuggest("#r-action", "#sim-action", "action");
 function openModal(r) {
   editingId = r ? r.id : null;
   $("#m-title").textContent = r ? "编辑记录" : "新增记录";
-  $("#m-del").hidden = !r;
+  $("#m-del").hidden = !r || currentUser?.role !== "admin";
   $("#r-vehicle").value = r?.vehicle_no || "";
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";

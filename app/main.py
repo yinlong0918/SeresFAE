@@ -326,7 +326,7 @@ def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
 
 
 @app.delete("/api/records/{rid}")
-def delete_record(rid: int, user=Depends(auth.current_user)):
+def delete_record(rid: int, user=Depends(auth.admin_user)):
     with db.db() as conn:
         row = conn.execute("SELECT vehicle_no, symptom FROM records WHERE id=?", (rid,)).fetchone()
         if not row:
