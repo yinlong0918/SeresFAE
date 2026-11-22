@@ -240,47 +240,39 @@ async function enterMain(user) {
     const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel => {
       sel.innerHTML = '<option value="">选择成员</option>' + opts;
-      if (sel.dataset.target) {
-        const v = $(sel.dataset.target)?.value || "";
-        sel.value = [...sel.options].some(o => o.value === v) ? v : "";
-      } else {
-        setMemberSelect(sel, sel._want || "");
-      }
+      setMemberSelect(sel, sel._want || "");
     });
   });
 }
-/* 纯成员下拉（提报人）：值不在选项里时补临时项显示 */
+/* 成员下拉即字段真值：值不在选项里时补临时项显示 */
 function setMemberSelect(sel, val) {
   sel._want = val || "";
   if (val && ![...sel.options].some(o => o.value === val))
     sel.insertAdjacentHTML("beforeend", `<option value="${esc(val)}">${esc(val)}</option>`);
   sel.value = val || "";
 }
-/* 人员字段 = 输入框（真值）+ 成员下拉（快捷填充）+ ＋手动输入（期望处理人） */
-function setMemberField(input, val) {
-  input.value = val || "";
-  const sel = input.closest(".pickrow")?.querySelector(".member-pick");
-  if (sel) sel.value = [...sel.options].some(o => o.value === val) ? val : "";
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+function lockPickRow(el, lock) {
+  el.disabled = lock;
+  el.closest(".pickrow")?.querySelectorAll("select,input,button").forEach(x => x.disabled = lock);
 }
-function lockPickRow(input, lock) {
-  input.disabled = lock;
-  input.closest(".pickrow")?.querySelectorAll("select,button").forEach(el => el.disabled = lock);
+/* ＋：把输入框里的新名字加进下拉并选中 */
+function addPickOption(plus) {
+  const sel = $(plus.dataset.sel), inp = $(plus.dataset.inp);
+  const name = (inp?.value || "").trim();
+  if (!sel || !name) return;
+  if (![...sel.options].some(o => o.value === name))
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(name)}">${esc(name)}</option>`);
+  sel.value = name;
+  inp.value = "";
 }
-document.addEventListener("change", e => {
-  const sel = e.target.closest(".member-pick");
-  if (sel?.dataset.target) {
-    const inp = $(sel.dataset.target);
-    inp.value = sel.value;
-    inp.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-});
 document.addEventListener("click", e => {
   const plus = e.target.closest(".pick-plus");
-  if (plus?.dataset.target) {
-    const inp = $(plus.dataset.target);
-    inp.focus();
-    inp.select();
+  if (plus) addPickOption(plus);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "r-expected-new") {
+    e.preventDefault();
+    addPickOption(e.target.closest(".pickrow").querySelector(".pick-plus"));
   }
 });
 
@@ -826,7 +818,9 @@ function openModal(r) {
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
   setMemberSelect($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
-  setMemberField($("#r-expected"), r?.owner || "");
+  setMemberSelect($("#r-expected"), r?.owner || "");
+  const en = $("#r-expected-new");
+  if (en) en.value = "";
   $("#r-status").value = r?.status || "已记录";
   const adm = currentUser?.role === "admin";
   const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期

@@ -133,9 +133,9 @@
     </label>
     <label>期望处理人
       <div class="pickrow">
-        <select class="member-pick" data-target="#r-expected"></select>
-        <input id="r-expected" enterkeyhint="next">
-        <button type="button" class="pick-plus" data-target="#r-expected" title="手动输入">＋</button>
+        <select id="r-expected" class="member-pick" enterkeyhint="next"></select>
+        <input id="r-expected-new" placeholder="新处理人" enterkeyhint="done">
+        <button type="button" class="pick-plus" data-sel="#r-expected" data-inp="#r-expected-new" title="添加为可选人">＋</button>
       </div>
     </label>
     <label>状态
@@ -151,6 +151,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=51"></script>
+<script src="/static/app.js?v=52"></script>
 </body>
 </html>
