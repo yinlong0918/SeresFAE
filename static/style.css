@@ -119,6 +119,8 @@ label > select.member-pick { width: 100%; box-sizing: border-box; font-size: 14p
 .scan-frame { position: absolute; top: 26%; left: 15%; width: 70%; height: 24%; border: 2px solid #22c55e; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
 .scan-hint { color: #e5e7eb; font-size: 14px; margin: 18px 0; }
 .scan-ov .ghost { border-color: #6b7280; }
+.scan-btns { display: flex; gap: 12px; }
+.scan-btns .ghost { font-size: 14px; padding: 8px 16px; }
 .dg-wrap { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
 .dg-legend { display: flex; flex-direction: column; gap: 6px; }
 .dg-l { font-size: 13px; color: #374151; display: flex; align-items: center; gap: 6px; }
@@ -227,7 +229,7 @@ button:disabled { opacity: .45; }
 
 /* 弹层 */
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: flex-end; }
-.sheet { background: #fff; width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 18px 28px; }
+.sheet { background: #fff; width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 18px 28px; transition: transform .15s ease-out; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .sheet-head h2 { font-size: 17px; }
 .sheet-head .ghost { color: #6b7280; border-color: #d1d5db; font-size: 18px; padding: 4px 12px; }

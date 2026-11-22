@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=92">
+<link rel="stylesheet" href="/static/style.css?v=93">
 </head>
 <body>
 
@@ -242,11 +242,14 @@
 <div id="scan-overlay" class="scan-ov" hidden>
   <video id="scan-video" playsinline muted></video>
   <div class="scan-frame"></div>
-  <div class="scan-hint">对准条码/二维码，识别后自动填入</div>
-  <button id="scan-cancel" class="ghost">取消</button>
+  <div class="scan-hint">整条条码放入框内，长条码拿远一点</div>
+  <div class="scan-btns">
+    <button id="scan-photo" class="ghost">扫不出？拍照识别</button>
+    <button id="scan-cancel" class="ghost">取消</button>
+  </div>
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=91"></script>
+<script src="/static/app.js?v=93"></script>
 </body>
 </html>

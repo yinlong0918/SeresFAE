@@ -989,11 +989,17 @@ async function openScanner(onCode) {
     if (typeof ZXing === "undefined" || !navigator.mediaDevices?.getUserMedia) throw 0;
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-    scanReader = new ZXing.BrowserMultiFormatReader(hints, 300);
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.CODE_93,
+      ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODABAR,
+      ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
+      ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.DATA_MATRIX,
+    ]);
+    scanReader = new ZXing.BrowserMultiFormatReader(hints, 150);
     ov.hidden = false;
     const res = await scanReader.decodeOnceFromConstraints({
       audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }
     }, video);
     if (!scanCb) return;   // 用户已取消
     closeScanner();
@@ -1011,13 +1017,16 @@ function closeScanner() {
   $("#scan-overlay").hidden = true;
 }
 $("#scan-cancel").onclick = () => { scanCb = null; closeScanner(); };
+$("#scan-photo").onclick = () => { closeScanner(); $("#scan-file").click(); };
 $("#scan-file").onchange = async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
   const url = URL.createObjectURL(f);
   try {
-    const res = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    const res = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(url);
     const code = (res?.getText() || "").trim();
     if (!code) throw 0;
     scanCb && scanCb(code);
@@ -1355,6 +1364,40 @@ function openModal(r) {
   $("#modal").hidden = false;
   ["#r-symptom", "#r-cause", "#r-action", "#r-remark"].forEach(s => $(s)._grow && $(s)._grow());
 }
+/* ---------- 右滑关闭底部弹层 ---------- */
+function swipeClose(modal) {
+  const sheet = modal.querySelector(".sheet");
+  if (!sheet) return;
+  let sx = 0, sy = 0, swiping = false, active = false;
+  modal.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    active = true; swiping = false;
+  }, { passive: true });
+  modal.addEventListener("touchmove", e => {
+    if (!active) return;
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (!swiping) {
+      if (dx > 24 && dx > Math.abs(dy) * 1.5) { swiping = true; sheet.style.transition = "none"; }
+      else if (Math.abs(dy) > 24 || dx < -12) { active = false; return; }
+    }
+    if (swiping) sheet.style.transform = `translateX(${Math.max(dx, 0)}px)`;
+  }, { passive: true });
+  const end = e => {
+    if (!active) return;
+    active = false;
+    if (!swiping) return;
+    swiping = false;
+    sheet.style.transition = "";
+    const dx = (e.changedTouches[0]?.clientX ?? sx) - sx;
+    if (dx > 110) modal.hidden = true;
+    sheet.style.transform = "";
+  };
+  modal.addEventListener("touchend", end);
+  modal.addEventListener("touchcancel", end);
+}
+["#modal", "#x-modal", "#b-modal"].forEach(id => swipeClose($(id)));
+
 $("#m-close").onclick = () => $("#modal").hidden = true;
 $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = true; };
 
