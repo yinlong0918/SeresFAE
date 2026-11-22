@@ -12,12 +12,19 @@ FastAPI + SQLite + 原生 JS 单页应用：赛力斯现场支持问题记录，
 - 用 `deploy/run.sh` 启动、`deploy/guard.sh`（cron 每 5 分钟 + @reboot）看门，与 prj-mgr/R08-SCM 同机同款
 - 数据库 `data/fae.db`（SQLite，`FAE_DB` 可覆盖）
 
-## 部署
+## 部署（先 staging 5071，确认后才上 5070）
+所有改动先部署到 staging `~/seres_fae_staging`（端口 5071，独立 data 目录），
+用户确认后才 rsync 到生产 `~/seres_fae`（5070）。部署中不得影响 5070。
 ```bash
+# staging
 rsync -az -e "ssh -i ~/.ssh/id_material_mgmt_aliyun" --exclude .venv --exclude data --exclude logs \
-  --exclude .env --exclude __pycache__ --exclude .git ./ leon@101.37.181.134:~/seres_fae/
-ssh -i ~/.ssh/id_material_mgmt_aliyun leon@101.37.181.134 'cd ~/seres_fae && ./deploy/run.sh'
+  --exclude .env --exclude __pycache__ --exclude .git ./ leon@101.37.181.134:~/seres_fae_staging/
+ssh -i ~/.ssh/id_material_mgmt_aliyun leon@101.37.181.134 'cd ~/seres_fae_staging && PORT=5071 ./deploy/run.sh'
+
+# production（仅在用户确认后执行同样的 rsync 到 ~/seres_fae + ./deploy/run.sh，默认 PORT=5070）
 ```
+- staging 的 `.venv` 是指向 `~/seres_fae/.venv` 的软链（服务器 PyPI 不通，装不了包；新增依赖需先在生产 venv 装）
+- staging data 是生产库的一次性拷贝；之后独立演化，测试不会污染生产
 
 ## 环境（服务器注意事项）
 - 服务器 Python 3.14，无 ensurepip：`python3 -m venv --without-pip .venv`，再 `pip3 --python .venv/bin/python install --index-url https://mirrors.aliyun.com/pypi/simple/ -r requirements.txt`
