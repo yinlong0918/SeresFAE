@@ -215,10 +215,11 @@ async function loadUserChips() {
   renderDevChips();
   const users = all.filter(u => !(u.approved && known[u.nickname]));
   $("#user-chips").innerHTML = users.map(u =>
-    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}" title="${esc(u.initial)}">${esc(u.initial)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
+    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}" data-i="${esc(u.initial)}">${esc(u.initial)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
     el.onclick = () => {
-      $("#f-nickname").value = el.dataset.n;
+      selNick = el.dataset.n;
+      $("#f-nickname").value = el.dataset.i;
       $("#f-pin").hidden = false;
       $("#f-pin").value = "";
       $("#f-pin").focus();        // 必须在点击手势内同步聚焦，手机才会弹数字键盘
@@ -227,7 +228,8 @@ async function loadUserChips() {
 }
 
 let authStep = "login";                       // login | activate | register
-function setAuthStep(step, nickname) {
+let selNick = "";                             // 点胶囊选中的真实昵称（界面只显示首字母）
+function setAuthStep(step, nickname, shown) {
   authStep = step;
   $("#f-pin").hidden = false;
   $("#f-pin").value = "";
@@ -235,12 +237,13 @@ function setAuthStep(step, nickname) {
   $("#btn-auth").textContent = step === "login" ? "进入" : "设好PIN，进入";
   $("#auth-msg").textContent = step === "login"
     ? "请输入PIN"
-    : `「${nickname}」${step === "activate" ? "首次使用" : "新加入"}，设个PIN以后用它登录`;
+    : `「${shown || nickname}」${step === "activate" ? "首次使用" : "新加入"}，设个PIN以后用它登录`;
   setTimeout(() => $("#f-pin").focus(), 50);
 }
 
 async function doAuth() {
-  const nickname = $("#f-nickname").value.trim(), pin = $("#f-pin").value;
+  const shown = $("#f-nickname").value.trim();
+  const nickname = selNick || shown, pin = $("#f-pin").value;
   if (!nickname) { $("#auth-msg").textContent = "先输入昵称"; return; }
   const ep = authStep === "login" ? "login" : authStep;   // activate | register
   const r = await api("/api/auth/" + ep, { method: "POST", body: { nickname, pin } });
@@ -254,22 +257,31 @@ async function doAuth() {
     return;
   }
   if (r.ok) { authStep = "login"; if (d.device_token) saveDevice(d.nickname, d.device_token); location.reload(); return; }
-  if (r.status === 428) { setAuthStep("activate", nickname); return; }        // 预置名单，首次设PIN
-  if (r.status === 401 || r.status === 429) { setAuthStep("login", nickname); $("#auth-msg").textContent = d.detail || "PIN 错误"; return; }
+  if (r.status === 428) { setAuthStep("activate", nickname, shown); return; }   // 预置名单，首次设PIN
+  if (r.status === 401 || r.status === 429) { setAuthStep("login", nickname, shown); $("#auth-msg").textContent = d.detail || "PIN 错误"; return; }
   if (r.status === 403) { $("#auth-msg").textContent = d.detail || "账号待审批"; $("#f-pin").hidden = true; authStep = "login"; return; }
   if (r.status === 404) {                                                     // 新同事
-    if (confirm(`新同事「${nickname}」加入记录组？（需管理员审批）`)) setAuthStep("register", nickname);
+    if (confirm(`新同事「${shown}」加入记录组？（需管理员审批）`)) setAuthStep("register", nickname, shown);
     return;
   }
-  if (r.status === 409) { setAuthStep("login", nickname); return; }
+  if (r.status === 409) { setAuthStep("login", nickname, shown); return; }
   $("#auth-msg").textContent = d.detail || "操作失败";
 }
 $("#btn-auth").onclick = doAuth;
+$("#f-nickname").addEventListener("input", () => selNick = "");
 $("#f-nickname").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
 $("#f-pin").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
 $("#f-pin").hidden = true;
 
-function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; renderDevChips(); loadUserChips(); }
+function showAuth() {
+  selNick = "";
+  $("#f-nickname").value = "";
+  $("#f-pin").value = "";
+  $("#main-view").hidden = true;
+  $("#auth-view").hidden = false;
+  renderDevChips();
+  loadUserChips();
+}
 
 async function enterMain(user) {
   currentUser = user;
