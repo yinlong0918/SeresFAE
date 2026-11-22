@@ -292,6 +292,8 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         old = conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone()
         if not old:
             raise HTTPException(404, "记录不存在")
+        if body.status != old["status"] and not _can_edit_status(user, old["reporter"] or ""):
+            raise HTTPException(403, "只有记录人和管理员可以修改状态")
         vals = {"owner": body.owner.strip() or (old["reporter"] or "")}
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
@@ -310,14 +312,20 @@ class StatusIn(BaseModel):
     status: str
 
 
+def _can_edit_status(user, reporter: str) -> bool:
+    return user.get("role") == "admin" or bool(reporter) and reporter in (user.get("nickname"), user.get("display_name"))
+
+
 @app.patch("/api/records/{rid}/status")
 def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
     if body.status not in ("已记录", "处理中", "待定", "已解决"):
         raise HTTPException(400, "状态无效")
     with db.db() as conn:
-        old = conn.execute("SELECT status FROM records WHERE id=?", (rid,)).fetchone()
+        old = conn.execute("SELECT status, reporter FROM records WHERE id=?", (rid,)).fetchone()
         if not old:
             raise HTTPException(404, "记录不存在")
+        if not _can_edit_status(user, old["reporter"] or ""):
+            raise HTTPException(403, "只有记录人和管理员可以修改状态")
         if old["status"] == body.status:
             return {"ok": True}
         conn.execute("UPDATE records SET status=?, updated_at=datetime('now','localtime') WHERE id=?",

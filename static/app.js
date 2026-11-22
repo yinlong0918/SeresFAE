@@ -435,6 +435,8 @@ const COLS = [
 ];
 const STATUSES = ["已记录", "处理中", "待定", "已解决"];
 const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
+const canEditStatus = r => !r || currentUser?.role === "admin" ||
+  (!!r.reporter && [currentUser?.display_name, currentUser?.nickname].filter(Boolean).includes(r.reporter));
 let sortKey = "report_date", sortDir = -1;
 
 function sortRecords(list) {
@@ -460,8 +462,10 @@ function renderList() {
   let body = "";
   for (const r of sortRecords(records)) {
     const open = expandedId === r.id;
-    const sel = `<select class="status-sel badge ${statusCls(r.status)}" data-id="${r.id}">` +
-      STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+    const sel = canEditStatus(r)
+      ? `<select class="status-sel badge ${statusCls(r.status)}" data-id="${r.id}">` +
+        STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`
+      : `<span class="badge ${statusCls(r.status)}">${esc(r.status)}</span>`;
     const [dPart, tPart] = (r.report_date || "").split(" ");
     const dateCell = dPart ? `<div>${esc(dPart.slice(5))}</div>${tPart ? `<div class="d-tm">${esc(tPart.slice(0, 5))}</div>` : ""}` : "—";
     body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
@@ -794,6 +798,7 @@ function openModal(r) {
   $("#r-owner").value = r?.owner || (currentUser?.display_name || currentUser?.nickname || "");
   $("#r-expected").value = r?.expected_owner || "";
   $("#r-status").value = r?.status || "已记录";
+  $("#r-status").disabled = !canEditStatus(r);
   $("#r-remark").value = r?.remark || "";
   $("#r-date").value = r?.report_date
     ? (r.report_date.includes(" ") ? r.report_date.replace(" ", "T") : r.report_date + "T00:00")
