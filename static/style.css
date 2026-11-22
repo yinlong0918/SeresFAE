@@ -148,6 +148,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 #quick-text { width: 100%; padding: 14px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px; font-family: inherit; background: #fff; resize: vertical; }
 .voice-hold { width: 100%; margin-top: 10px; padding: 15px; border: none; border-radius: 12px; background: #2563eb; color: #fff; font-size: 17px; font-weight: 600; }
 .voice-hold.rec { background: #dc2626; animation: pulse 1s infinite; }
+.voice-hold.unavail { background: #f3f4f6; color: #9ca3af; }
+.voice-hold .v-off { font-size: 12px; font-weight: 400; margin-left: 6px; }
 @keyframes pulse { 50% { opacity: .6; } }
 .voice-tip { font-size: 13px; color: #6b7280; margin: 8px 0 12px; }
 .quick-preview { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }

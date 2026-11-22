@@ -539,6 +539,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const btn = $("#btn-voice");
   btn.hidden = false;
   if (!SR) {
+    btn.classList.add("unavail");
+    btn.innerHTML = '🎤 按住 说话 <span class="v-off">暂不可用</span>';
     btn.addEventListener("pointerdown", e => {
       e.preventDefault();
       $("#voice-tip").innerHTML = "⚠️ 这个浏览器不支持语音接口，请点输入框后用<b>键盘上的话筒键</b>说话";
