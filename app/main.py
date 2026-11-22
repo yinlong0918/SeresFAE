@@ -127,8 +127,12 @@ def list_records(q: str = "", status: str = "", user=Depends(auth.current_user))
     sql, args = f"SELECT {FIELDS} FROM records", []
     where = []
     if q:
-        where.append("(vehicle_no LIKE ? OR symptom LIKE ? OR cause LIKE ? OR action LIKE ? OR owner LIKE ? OR expected_owner LIKE ? OR reporter LIKE ? OR remark LIKE ?)")
-        args += [f"%{q}%"] * 8
+        terms = [t for t in q.split("|") if t]
+        ors = []
+        for t in terms:
+            ors.append("(vehicle_no LIKE ? OR symptom LIKE ? OR cause LIKE ? OR action LIKE ? OR owner LIKE ? OR expected_owner LIKE ? OR reporter LIKE ? OR remark LIKE ?)")
+            args += [f"%{t}%"] * 8
+        where.append("(" + " OR ".join(ors) + ")")
     if status:
         where.append("status=?")
         args.append(status)
@@ -176,7 +180,7 @@ def _count_kw(rows, text_fields, rules):
         for label, kws in rules.items():
             if any(kw in text for kw in kws):
                 counts[label] += 1
-    return [{"label": k, "count": v} for k, v in sorted(counts.items(), key=lambda x: -x[1]) if v > 0]
+    return [{"label": k, "count": v, "kw": "|".join(rules[k])} for k, v in sorted(counts.items(), key=lambda x: -x[1]) if v > 0]
 
 
 @app.get("/api/similar")

@@ -454,10 +454,12 @@ if (SR) {
 /* ---------- 统计页 ---------- */
 function bars(items, color) {
   const max = Math.max(...items.map(i => i.count), 1);
-  return items.map(i =>
-    `<div class="bar-row"><span class="bl">${esc(i.label)}</span>
+  return items.map(i => {
+    const kw = i.kw || (i.label && !/未定|未署名/.test(i.label) ? i.label : "");
+    return `<div class="bar-row ${kw ? "link" : ""}" ${kw ? `data-kw="${esc(kw)}"` : ""}><span class="bl">${esc(i.label)}</span>
      <span class="bt"><span class="bf" style="width:${(i.count / max * 100).toFixed(0)}%;${color ? "background:" + color : ""}"></span></span>
-     <span class="bc">${i.count}</span></div>`).join("");
+     <span class="bc">${i.count}</span></div>`;
+  }).join("");
 }
 
 const STATUS_COLORS = { "已解决": "#22c55e", "处理中": "#f59e0b", "已记录": "#94a3b8" };
@@ -508,11 +510,18 @@ async function loadStatsPage() {
       ${donut(["已记录", "处理中", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
     </div>
     <div class="stat-card"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
-    <div class="stat-card"><h3>故障类型分布</h3>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
+    <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>按记录人</h3>${bars(s.by_owner, "#38bdf8")}</div>
     <div class="stat-card"><h3>按提报人</h3>${bars(s.by_reporter, "#fbbf24")}</div>
     <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6")}</div>`;
+  $("#stats-body").querySelectorAll(".bar-row.link").forEach(el =>
+    el.onclick = () => {
+      $("#q").value = el.dataset.kw;
+      filterStatus = "";
+      showPage("records");
+      loadChips(); loadRecords();
+    });
 }
 
 /* ---------- 编辑弹层：回车跳下一项 + 相似历史 ---------- */

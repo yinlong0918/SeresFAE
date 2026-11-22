@@ -98,6 +98,10 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .sb-bar { flex: 1; display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #f3f4f6; }
 .sb-seg { display: block; height: 100%; }
 .sb-n { width: 30px; flex: none; font-size: 12px; font-weight: 700; text-align: right; }
+.bar-row.link { cursor: pointer; }
+.bar-row.link:active { background: #eff6ff; border-radius: 6px; }
+.bar-row.link .bl { color: #2563eb; }
+.stat-tip { font-size: 11px; color: #9ca3af; margin-bottom: 4px; }
 
 /* 更改记录 */
 .chg-filters { display: flex; gap: 8px; margin: 4px 0 10px; }
