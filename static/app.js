@@ -12,6 +12,30 @@ async function api(path, opts = {}) {
 }
 const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* 输入框：聚焦自动全选，便于直接覆盖输入或删除；右侧 × 一键清空 */
+document.addEventListener("focusin", e => {
+  const el = e.target;
+  const ok = el.tagName === "TEXTAREA" ||
+    (el.tagName === "INPUT" && !["checkbox", "radio", "date", "datetime-local", "button", "submit"].includes(el.type));
+  if (ok && el.value) setTimeout(() => el.select(), 0);
+});
+function enableClearable(el) {
+  if (!el) return;
+  const wrap = document.createElement("div");
+  wrap.className = "clr-wrap";
+  el.parentNode.insertBefore(wrap, el);
+  wrap.appendChild(el);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "clr-btn"; btn.textContent = "×"; btn.tabIndex = -1;
+  const sync = () => btn.hidden = !el.value;
+  btn.onclick = () => { el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); sync(); el.focus(); };
+  el.addEventListener("input", sync);
+  wrap.appendChild(btn);
+  sync();
+}
+["#q", "#quick-text", "#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-remark"]
+  .forEach(s => enableClearable($(s)));
+
 /* ---------- 页面切换 ---------- */
 const TITLES = { records: "现场支持记录", quick: "记一笔", stats: "统计分析", me: "我的" };
 function showPage(p) {
@@ -556,8 +580,9 @@ async function findSimilar(text) {
   $("#sim-list").querySelectorAll(".sim-item").forEach(el =>
     el.onclick = () => {
       const src = items.find(x => x.id === +el.dataset.id);
-      if (src.action && !$("#r-action").value.trim()) $("#r-action").value = src.action;
-      if (src.cause && !$("#r-cause").value.trim()) $("#r-cause").value = src.cause;
+      const set = (sel, v) => { if (v) { $(sel).value = v; $(sel).dispatchEvent(new Event("input", { bubbles: true })); } };
+      if (src.action && !$("#r-action").value.trim()) set("#r-action", src.action);
+      if (src.cause && !$("#r-cause").value.trim()) set("#r-cause", src.cause);
       if (src.status === "已解决") $("#r-status").value = "已解决";
       $("#sim-list").hidden = true;
       $("#r-action").focus();
@@ -584,7 +609,7 @@ function attachSuggest(fieldSel, listSel, field) {
       $(listSel).innerHTML = `<div class="sim-head">输入过的${{cause:"原因",action:"措施"}[field] || ""}</div>` +
         items.map((v, i) => `<button type="button" class="sim-item" data-i="${i}"><span class="s-sym">${esc(v).slice(0, 80)}</span></button>`).join("");
       $(listSel).querySelectorAll(".sim-item").forEach(el =>
-        el.onclick = () => { $(fieldSel).value = items[+el.dataset.i]; $(listSel).hidden = true; });
+        el.onclick = () => { $(fieldSel).value = items[+el.dataset.i]; $(fieldSel).dispatchEvent(new Event("input", { bubbles: true })); $(listSel).hidden = true; $(fieldSel).focus(); $(fieldSel).select(); });
     }, 300);
   });
   $(fieldSel).addEventListener("focusout", () => setTimeout(() => $(listSel).hidden = true, 200));
