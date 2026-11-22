@@ -38,6 +38,17 @@ CREATE TABLE IF NOT EXISTS records (
 );
 CREATE INDEX IF NOT EXISTS idx_records_vehicle ON records(vehicle_no);
 CREATE INDEX IF NOT EXISTS idx_records_status ON records(status);
+CREATE TABLE IF NOT EXISTS record_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  record_id INTEGER NOT NULL,
+  user_id INTEGER,
+  user_name TEXT DEFAULT '',
+  field TEXT NOT NULL,
+  old_value TEXT DEFAULT '',
+  new_value TEXT DEFAULT '',
+  changed_at TEXT DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_changes_time ON record_changes(changed_at);
 """
 
 @contextmanager

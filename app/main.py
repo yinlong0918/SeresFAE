@@ -248,13 +248,28 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
              body.owner.strip() or uname, body.expected_owner.strip(), body.status, body.remark.strip(),
              uname, body.report_date.strip(), user["id"]),
         )
-        return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (cur.lastrowid,)).fetchone())
+        rid = cur.lastrowid
+        log_change(conn, rid, user, "新增", "", f"{body.vehicle_no or '无车号'} {body.symptom.strip()[:50]}")
+        return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone())
+
+
+FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
+                "owner": "解决人", "expected_owner": "期望解决人", "status": "状态", "remark": "备注",
+                "report_date": "日期"}
+
+
+def log_change(conn, rid: int, user, field: str, old: str, new: str):
+    conn.execute(
+        "INSERT INTO record_changes (record_id, user_id, user_name, field, old_value, new_value) VALUES (?,?,?,?,?,?)",
+        (rid, user["id"], user.get("display_name") or user["nickname"], field, str(old or ""), str(new or "")),
+    )
 
 
 @app.put("/api/records/{rid}")
 def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
     with db.db() as conn:
-        if not conn.execute("SELECT 1 FROM records WHERE id=?", (rid,)).fetchone():
+        old = conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone()
+        if not old:
             raise HTTPException(404, "记录不存在")
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
@@ -262,16 +277,64 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              body.owner.strip(), body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
         )
+        for k, label in FIELD_LABELS.items():
+            new_v = getattr(body, k) if hasattr(body, k) else ""
+            if (old[k] or "") != (new_v.strip() if isinstance(new_v, str) else new_v):
+                log_change(conn, rid, user, label, old[k], new_v.strip())
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone())
+
+
+class StatusIn(BaseModel):
+    status: str
+
+
+@app.patch("/api/records/{rid}/status")
+def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
+    if body.status not in ("已记录", "处理中", "已解决"):
+        raise HTTPException(400, "状态无效")
+    with db.db() as conn:
+        old = conn.execute("SELECT status FROM records WHERE id=?", (rid,)).fetchone()
+        if not old:
+            raise HTTPException(404, "记录不存在")
+        if old["status"] == body.status:
+            return {"ok": True}
+        conn.execute("UPDATE records SET status=?, updated_at=datetime('now','localtime') WHERE id=?",
+                     (body.status, rid))
+        log_change(conn, rid, user, "状态", old["status"], body.status)
+    return {"ok": True}
 
 
 @app.delete("/api/records/{rid}")
 def delete_record(rid: int, user=Depends(auth.current_user)):
     with db.db() as conn:
-        cur = conn.execute("DELETE FROM records WHERE id=?", (rid,))
-        if cur.rowcount == 0:
+        row = conn.execute("SELECT vehicle_no, symptom FROM records WHERE id=?", (rid,)).fetchone()
+        if not row:
             raise HTTPException(404, "记录不存在")
+        conn.execute("DELETE FROM records WHERE id=?", (rid,))
+        log_change(conn, rid, user, "删除", f"{row['vehicle_no'] or '无车号'} {row['symptom'][:50]}", "")
     return {"ok": True}
+
+
+@app.get("/api/changes")
+def list_changes(user_name: str = "", date: str = "", user=Depends(auth.current_user)):
+    sql = """SELECT c.id, c.record_id, c.user_name, c.field, c.old_value, c.new_value, c.changed_at,
+                    r.vehicle_no, r.symptom
+             FROM record_changes c LEFT JOIN records r ON r.id = c.record_id"""
+    where, args = [], []
+    if user_name:
+        where.append("c.user_name = ?")
+        args.append(user_name)
+    if date:
+        where.append("c.changed_at LIKE ?")
+        args.append(f"{date}%")
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY c.id DESC LIMIT 300"
+    with db.db() as conn:
+        items = [dict(r) for r in conn.execute(sql, args).fetchall()]
+        users = [r[0] for r in conn.execute(
+            "SELECT DISTINCT user_name FROM record_changes WHERE user_name != '' ORDER BY 1").fetchall()]
+    return {"items": items, "users": users}
 
 
 @app.get("/healthz")

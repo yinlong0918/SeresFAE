@@ -88,7 +88,7 @@ async function enterMain(user) {
   await Promise.all([loadChips(), loadRecords()]);
   if (user.role === "admin") refreshPendingBadge();
   fetch("/api/auth/users").then(r => r.json()).then(us =>
-    $("#member-list").innerHTML = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">`).join(""));
+    $("#member-opts").innerHTML = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">`).join(""));
 }
 
 function updatePendingBadge(n) {
@@ -110,6 +110,7 @@ async function loadMePage() {
   const isAdmin = u.role === "admin";
   $("#card-pending").hidden = !isAdmin;
   $("#card-members").hidden = !isAdmin;
+  loadChanges();
   if (!isAdmin) return;
   let pend, users;
   try {
@@ -152,6 +153,38 @@ async function loadMePage() {
 
 $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 
+/* ---------- 更改记录 ---------- */
+async function loadChanges() {
+  const user = $("#chg-user").value, date = $("#chg-date").value;
+  const qs = new URLSearchParams();
+  if (user) qs.set("user_name", user);
+  if (date) qs.set("date", date);
+  try {
+    const r = await api("/api/changes?" + qs);
+    const d = await r.json();
+    const sel = $("#chg-user"), cur = sel.value;
+    sel.innerHTML = '<option value="">全部成员</option>' +
+      d.users.map(u => `<option ${u === cur ? "selected" : ""}>${esc(u)}</option>`).join("");
+    $("#chg-list").innerHTML = d.items.length ? d.items.map(c => {
+      const ref = c.symptom != null
+        ? `<span class="chg-ref">${esc(c.vehicle_no || "无车号")} ${esc((c.symptom || "").slice(0, 14))}</span>`
+        : `<span class="chg-ref">#${c.record_id}（已删除）</span>`;
+      const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value.slice(0, 30))}`
+        : c.field === "删除" ? `删除记录 ${esc(c.old_value.slice(0, 30))}`
+        : `${esc(c.field)}：<b>${esc(c.old_value) || "空"}</b> → <b>${esc(c.new_value) || "空"}</b>`;
+      return `<div class="chg-row">
+        <div class="chg-t">${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}</div>
+        <div class="chg-c">${diff} ${ref}</div>
+      </div>`;
+    }).join("") : '<div class="empty">还没有更改记录</div>';
+  } catch (e) {
+    $("#chg-list").innerHTML = '<div class="load-err">加载失败</div>';
+  }
+}
+$("#chg-user").onchange = loadChanges;
+$("#chg-date").onchange = loadChanges;
+$("#chg-clear").onclick = () => { $("#chg-user").value = ""; $("#chg-date").value = ""; loadChanges(); };
+
 /* ---------- 记录页 ---------- */
 async function loadChips() {
   const r = await api("/api/stats");
@@ -173,6 +206,7 @@ const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}
 
 /* ---------- 表格 + 排序 ---------- */
 const COLS = [
+  { k: "_edit", label: "" },
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
@@ -180,6 +214,8 @@ const COLS = [
   { k: "reporter", label: "记录人" },
   { k: "report_date", label: "日期" },
 ];
+const STATUSES = ["已记录", "处理中", "已解决"];
+const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : "log";
 let sortKey = "report_date", sortDir = -1;
 
 function sortRecords(list) {
@@ -199,20 +235,24 @@ function sortRecords(list) {
 
 function renderList() {
   $("#empty").hidden = records.length > 0;
-  const head = COLS.map(c =>
-    `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
+  const head = COLS.map(c => c.k === "_edit"
+    ? `<th></th>`
+    : `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
   let body = "";
   for (const r of sortRecords(records)) {
     const open = expandedId === r.id;
+    const sel = `<select class="status-sel badge ${statusCls(r.status)}" data-id="${r.id}">` +
+      STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
     body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
+      <td><button class="row-edit edit" data-id="${r.id}">编辑</button></td>
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
       <td class="c-sym">${esc(r.symptom)}</td>
-      <td><span class="badge ${r.status === "已解决" ? "ok" : r.status === "处理中" ? "wip" : "log"}">${esc(r.status)}</span></td>
+      <td>${sel}</td>
       <td>${esc(r.owner) || "—"}</td>
       <td>${esc(r.reporter) || "—"}</td>
       <td class="c-date">${esc(r.report_date) || "—"}</td>
     </tr>`;
-    if (open) body += `<tr class="detail-row"><td colspan="6">
+    if (open) body += `<tr class="detail-row"><td colspan="7">
       <div class="detail">
         ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
@@ -220,7 +260,7 @@ function renderList() {
     </td></tr>`;
   }
   $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-  $("#list").querySelectorAll("th").forEach(el =>
+  $("#list").querySelectorAll("th[data-k]").forEach(el =>
     el.onclick = () => {
       const k = el.dataset.k;
       if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k === "report_date" ? -1 : 1; }
@@ -228,9 +268,18 @@ function renderList() {
     });
   $("#list").querySelectorAll("tr.rec").forEach(el =>
     el.onclick = e => {
-      if (e.target.classList.contains("edit")) return;
+      if (e.target.closest(".edit,.status-sel")) return;
       expandedId = expandedId === +el.dataset.id ? null : +el.dataset.id;
       renderList();
+    });
+  $("#list").querySelectorAll(".status-sel").forEach(el =>
+    el.onchange = async () => {
+      const id = +el.dataset.id, rec = records.find(x => x.id === id);
+      const r = await api(`/api/records/${id}/status`, { method: "PATCH", body: { status: el.value } });
+      if (r.ok) {
+        if (rec) rec.status = el.value;
+        el.className = `status-sel badge ${statusCls(el.value)}`;
+      } else if (rec) { el.value = rec.status; }
     });
   $("#list").querySelectorAll(".edit").forEach(el =>
     el.onclick = e => { e.preventDefault(); openModal(records.find(x => x.id === +el.dataset.id)); });

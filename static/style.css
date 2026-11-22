@@ -73,6 +73,20 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .badge.wip { background: #fef3c7; color: #b45309; }
 .badge.log { background: #e2e8f0; color: #475569; }
 .num.log-n { color: #64748b; }
+
+/* 行内编辑/状态 */
+.row-edit { font-size: 15px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #2563eb; font-weight: 600; white-space: nowrap; }
+.status-sel { font-size: 13px; border: none; border-radius: 999px; padding: 4px 6px; max-width: 92px; appearance: auto; }
+.status-sel:focus { outline: 2px solid #93c5fd; }
+
+/* 更改记录 */
+.chg-filters { display: flex; gap: 8px; margin: 4px 0 10px; }
+.chg-filters select, .chg-filters input { flex: 1; min-width: 0; font-size: 14px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+.chg-row { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.chg-row:last-child { border-bottom: none; }
+.chg-t { font-size: 12px; color: #94a3b8; }
+.chg-c { font-size: 14px; margin-top: 2px; }
+.chg-ref { color: #94a3b8; font-size: 12px; margin-left: 6px; }
 .sym { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 .detail { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-size: 14px; color: #4b5563; }
 .detail .row { margin-bottom: 4px; white-space: pre-wrap; }
