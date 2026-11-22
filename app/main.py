@@ -302,7 +302,7 @@ class StatusIn(BaseModel):
 
 @app.patch("/api/records/{rid}/status")
 def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
-    if body.status not in ("已记录", "处理中", "已解决"):
+    if body.status not in ("已记录", "处理中", "待定", "已解决"):
         raise HTTPException(400, "状态无效")
     with db.db() as conn:
         old = conn.execute("SELECT status FROM records WHERE id=?", (rid,)).fetchone()

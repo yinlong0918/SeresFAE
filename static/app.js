@@ -274,7 +274,7 @@ $("#chg-clear").onclick = () => { $("#chg-user").value = ""; $("#chg-date").valu
 async function loadChips() {
   const r = await api("/api/stats");
   const s = await r.json();
-  const chips = [{ k: "", label: "全部", n: s.total }, { k: "已记录", n: s.by_status["已记录"] || 0 }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
+  const chips = [{ k: "", label: "全部", n: s.total }, { k: "已记录", n: s.by_status["已记录"] || 0 }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "待定", n: s.by_status["待定"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
   $("#stat-row").innerHTML = chips.map(c =>
     `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("");
   $("#stat-row").querySelectorAll(".chip").forEach(el =>
@@ -298,8 +298,8 @@ const COLS = [
   { k: "reporter", label: "记录人" },
   { k: "report_date", label: "日期" },
 ];
-const STATUSES = ["已记录", "处理中", "已解决"];
-const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : "log";
+const STATUSES = ["已记录", "处理中", "待定", "已解决"];
+const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
 let sortKey = "report_date", sortDir = -1;
 
 function sortRecords(list) {
@@ -312,6 +312,7 @@ function sortRecords(list) {
       if (!isNaN(nb)) return 1;
       return va.localeCompare(vb, "zh");
     }
+    if (sortKey === "status") return STATUSES.indexOf(va) - STATUSES.indexOf(vb);
     return va.localeCompare(vb, "zh");
   };
   return [...list].sort((a, b) => cmp(a, b) * sortDir || (b.id - a.id));
@@ -409,13 +410,14 @@ function parseQuick(text) {
   // 剩余段都归状态/备注
   const tail = [out.status_kw, ...ordered].filter(Boolean).join(" ");
   const scan = tail + " " + out.action + " " + out.symptom;
-  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(scan);
-  const solved = !neg && /已解决|已修复|修复了?|解决了|恢复正常|恢复正常|恢复|OK|已过标定|过标定/i.test(scan);
-  const status = solved ? "已解决" : neg || /处理中|待排查|待确认|交接/.test(tail) ? "处理中" : "已记录";
+  const tbd = /待定|搁置|挂起/.test(scan);
+  const neg = !tbd && /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(scan);
+  const solved = !tbd && !neg && /已解决|已修复|修复了?|解决了|恢复正常|恢复正常|恢复|OK|已过标定|过标定/i.test(scan);
+  const status = solved ? "已解决" : tbd ? "待定" : neg || /处理中|待排查|待确认|交接/.test(tail) ? "处理中" : "已记录";
   // 从各字段尾部剥离状态词
   for (const f of ["symptom", "cause", "action"])
-    out[f] = out[f].replace(/[，,；;。\s]*(已解决|已修复|已记录|处理中|已过标定|过标定)\s*$/, "").trim();
-  const rest = ordered.filter(s => !/^(已解决|已修复|已记录|处理中|已过标定|过标定)$/.test(s));
+    out[f] = out[f].replace(/[，,；;。\s]*(已解决|已修复|已记录|处理中|待定|已过标定|过标定)\s*$/, "").trim();
+  const rest = ordered.filter(s => !/^(已解决|已修复|已记录|处理中|待定|已过标定|过标定)$/.test(s));
   if (!out.remark && rest.length) out.remark = rest.join("；");
   if (nums.length > 1) out.remark = (out.remark ? out.remark + "；" : "") + "同批车号: " + nums.slice(1).join("、");
   return { ...out, status };
@@ -432,7 +434,7 @@ function previewQuick() {
   $("#quick-preview").innerHTML =
     `<div class="pr"><span class="pk">车编号</span>${esc(p.vehicle_no) || '<span style="color:#9ca3af">无</span>'}</div>` +
     row2("现象", p.symptom) + row2("原因", p.cause) + row2("方案", p.action) +
-    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : "#64748b"}">${p.status}</b></div>`;
+    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : p.status === "待定" ? "#6d28d9" : "#64748b"}">${p.status}</b></div>`;
 }
 $("#quick-text").oninput = previewQuick;
 
@@ -502,7 +504,7 @@ function bars(items, color) {
   }).join("");
 }
 
-const STATUS_COLORS = { "已解决": "#22c55e", "处理中": "#f59e0b", "已记录": "#94a3b8" };
+const STATUS_COLORS = { "已记录": "#94a3b8", "处理中": "#f59e0b", "待定": "#a78bfa", "已解决": "#22c55e" };
 function donut(parts) {
   const total = parts.reduce((s, p) => s + p.count, 0) || 1;
   const R = 54, C = 2 * Math.PI * R;
@@ -528,7 +530,7 @@ function stackedDaily(items) {
   const max = Math.max(...keys.map(d => Object.values(days[d]).reduce((a, b) => a + b, 0)), 1);
   return keys.map(d => {
     const total = Object.values(days[d]).reduce((a, b) => a + b, 0);
-    const segs = ["已记录", "处理中", "已解决"].filter(s => days[d][s]).map(s =>
+    const segs = ["已记录", "处理中", "待定", "已解决"].filter(s => days[d][s]).map(s =>
       `<span class="sb-seg" style="width:${(days[d][s] / max * 100).toFixed(1)}%;background:${STATUS_COLORS[s]}"></span>`).join("");
     return `<div class="sb-row"><span class="sb-d">${d.slice(5)}</span><span class="sb-bar">${segs}</span><span class="sb-n">${total}</span></div>`;
   }).join("") +
@@ -547,7 +549,7 @@ async function loadStatsPage() {
         <div class="bn"><div class="num">${s.total}</div><div class="lb">总记录</div></div>
         <div class="bn"><div class="num">${rate}%</div><div class="lb">解决率</div></div>
       </div>
-      ${donut(["已记录", "处理中", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
+      ${donut(["已记录", "处理中", "待定", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
     </div>
     <div class="stat-card wide"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>

@@ -72,6 +72,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .badge.ok { background: #dcfce7; color: #15803d; }
 .badge.wip { background: #fef3c7; color: #b45309; }
 .badge.log { background: #e2e8f0; color: #475569; }
+.badge.tbd { background: #ede9fe; color: #6d28d9; }
 .num.log-n { color: #64748b; }
 
 /* 刷新 */
