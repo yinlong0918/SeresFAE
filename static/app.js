@@ -381,12 +381,15 @@ function attachSwipe(el) {
     dx = Math.max(-90, Math.min(0, mx + (el._open ? -90 : 0)));
     inner.style.transform = `translateX(${dx}px)`;
   }, { passive: true });
-  el.addEventListener("touchend", () => {
+  const settle = () => {
     inner.style.transition = "";
     if (!swiping) return;
     el._open = dx < -45;
     inner.style.transform = el._open ? "translateX(-90px)" : "";
-  });
+    swiping = false;
+  };
+  el.addEventListener("touchend", settle);
+  el.addEventListener("touchcancel", () => { swiping = false; inner.style.transition = ""; if (!el._open) inner.style.transform = ""; });
 }
 async function jumpToRecord(rid) {
   filterStatus = ""; $("#q").value = "";
