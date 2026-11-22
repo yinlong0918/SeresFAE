@@ -43,20 +43,57 @@ def register(nickname: str, pin: str = "", display_name: str = "") -> dict:
             )
         except Exception:
             raise HTTPException(409, "该昵称已被注册")
-        return {"id": cur.lastrowid, "nickname": nickname, "display_name": display_name.strip()}
+        return {"id": cur.lastrowid, "nickname": nickname, "pending": True}
+
+
+def _user_dict(row) -> dict:
+    return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"],
+            "role": row["role"] or "member"}
+
+
+MAX_ATTEMPTS = 5
+LOCK_BASE_SECS = 60          # 第5次失败后锁60s，之后每次翻倍
+LOCK_MAX_SECS = 86400
+
+
+def _locked_msg(row) -> int:
+    """剩余锁定时长（秒），0 = 未锁定。"""
+    lu = row["locked_until"]
+    if not lu:
+        return 0
+    try:
+        remain = int((datetime.strptime(lu, "%Y-%m-%d %H:%M:%S") - datetime.now()).total_seconds())
+    except Exception:
+        return 0
+    return max(0, remain)
 
 
 def verify(nickname: str, pin: str) -> dict:
+    status, msg = 401, "PIN 错误或未输入"
     with db() as conn:
         row = conn.execute("SELECT * FROM users WHERE nickname=?", (nickname.strip(),)).fetchone()
-    if not row:
-        raise HTTPException(404, "没有这个人，请确认昵称或注册")
-    if not row["pin_hash"]:
-        raise HTTPException(428, "NEED_PIN_SETUP")
-    salt, stored = row["pin_hash"].split(":", 1)
-    if not pin or not hmac.compare_digest(_hash_pin(pin, salt), stored):
-        raise HTTPException(401, "PIN 错误或未输入")
-    return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"]}
+        if not row:
+            raise HTTPException(404, "没有这个人，请确认昵称或注册")
+        if not row["approved"]:
+            raise HTTPException(403, "账号还在等管理员审批")
+        remain = _locked_msg(row)
+        if remain > 0:
+            raise HTTPException(429, f"PIN错太多次，{remain}秒后再试")
+        if not row["pin_hash"]:
+            raise HTTPException(428, "NEED_PIN_SETUP")
+        salt, stored = row["pin_hash"].split(":", 1)
+        if pin and hmac.compare_digest(_hash_pin(pin, salt), stored):
+            conn.execute("UPDATE users SET failed_attempts=0, locked_until=NULL WHERE id=?", (row["id"],))
+            return _user_dict(row)
+        attempts = (row["failed_attempts"] or 0) + 1
+        if attempts >= MAX_ATTEMPTS:
+            secs = min(LOCK_BASE_SECS * 2 ** (attempts - MAX_ATTEMPTS), LOCK_MAX_SECS)
+            until = (datetime.now() + timedelta(seconds=secs)).strftime("%Y-%m-%d %H:%M:%S")
+            conn.execute("UPDATE users SET failed_attempts=?, locked_until=? WHERE id=?", (attempts, until, row["id"]))
+            status, msg = 429, f"已错{attempts}次，锁定{secs}秒"
+        else:
+            conn.execute("UPDATE users SET failed_attempts=? WHERE id=?", (attempts, row["id"]))
+    raise HTTPException(status, msg)
 
 
 def set_pin(nickname: str, pin: str) -> dict:
@@ -67,17 +104,36 @@ def set_pin(nickname: str, pin: str) -> dict:
         row = conn.execute("SELECT * FROM users WHERE nickname=?", (nickname.strip(),)).fetchone()
         if not row:
             raise HTTPException(404, "没有这个人")
+        if not row["approved"]:
+            raise HTTPException(403, "账号还在等管理员审批")
         if row["pin_hash"]:
             raise HTTPException(409, "已设置过PIN，直接登录")
         salt = secrets.token_hex(16)
-        conn.execute("UPDATE users SET pin_hash=? WHERE id=?", (salt + ":" + _hash_pin(pin, salt), row["id"]))
-        return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"]}
+        conn.execute("UPDATE users SET pin_hash=?, failed_attempts=0, locked_until=NULL WHERE id=?",
+                     (salt + ":" + _hash_pin(pin, salt), row["id"]))
+        return _user_dict(row)
 
 
 def list_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin FROM users ORDER BY id").fetchall()
-    return [{"nickname": r["nickname"], "has_pin": bool(r["has_pin"])} for r in rows]
+        rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin, approved FROM users ORDER BY id").fetchall()
+    return [{"nickname": r["nickname"], "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"])} for r in rows]
+
+
+def pending_users() -> list:
+    with db() as conn:
+        rows = conn.execute("SELECT id, nickname, created_at FROM users WHERE approved=0 ORDER BY id").fetchall()
+    return [dict(r) for r in rows]
+
+
+def approve(user_id: int) -> bool:
+    with db() as conn:
+        return conn.execute("UPDATE users SET approved=1 WHERE id=?", (user_id,)).rowcount > 0
+
+
+def reject(user_id: int) -> bool:
+    with db() as conn:
+        return conn.execute("DELETE FROM users WHERE id=? AND approved=0", (user_id,)).rowcount > 0
 
 
 def issue_session(user_id: int) -> str:
@@ -99,7 +155,7 @@ def current_user(request: Request) -> dict:
         raise HTTPException(401, "未登录")
     with db() as conn:
         row = conn.execute(
-            """SELECT u.id, u.nickname, u.display_name FROM sessions s
+            """SELECT u.id, u.nickname, u.display_name, u.role FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token=? AND s.expires_at > datetime('now','localtime')""",
             (token,),
@@ -107,3 +163,10 @@ def current_user(request: Request) -> dict:
     if not row:
         raise HTTPException(401, "登录已过期")
     return dict(row)
+
+
+def admin_user(request: Request) -> dict:
+    u = current_user(request)
+    if u.get("role") != "admin":
+        raise HTTPException(403, "需要管理员权限")
+    return u

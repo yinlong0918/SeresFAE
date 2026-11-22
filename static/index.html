@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=4">
+<link rel="stylesheet" href="/static/style.css?v=5">
 </head>
 <body>
 
@@ -29,7 +29,10 @@
       <h1 id="page-title">现场支持记录</h1>
       <span id="me" class="muted"></span>
     </div>
-    <button id="btn-logout" class="ghost sm">退出</button>
+    <div>
+      <button id="btn-approve" class="ghost sm" hidden>⏳ 审批</button>
+      <button id="btn-logout" class="ghost sm">退出</button>
+    </div>
   </header>
 
   <!-- 页1：历史记录 -->
@@ -72,6 +75,17 @@
   </nav>
 </div>
 
+<!-- 审批弹层 -->
+<div id="approve-modal" class="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>新用户审批</h2>
+      <button id="a-close" class="ghost">✕</button>
+    </div>
+    <div id="pending-list"></div>
+  </div>
+</div>
+
 <!-- 编辑弹层 -->
 <div id="modal" class="modal" hidden>
   <div class="sheet">
@@ -102,6 +116,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=4"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>

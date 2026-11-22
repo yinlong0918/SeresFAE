@@ -53,3 +53,16 @@ def db():
 def init():
     with db() as conn:
         conn.executescript(SCHEMA)
+        # 幂等迁移：老库补列；新增列时把存量用户视为已审批
+        for stmt, after in (
+            ("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'member'", None),
+            ("ALTER TABLE users ADD COLUMN approved INTEGER DEFAULT 0", "UPDATE users SET approved=1"),
+            ("ALTER TABLE users ADD COLUMN failed_attempts INTEGER DEFAULT 0", None),
+            ("ALTER TABLE users ADD COLUMN locked_until TEXT", None),
+        ):
+            try:
+                conn.execute(stmt)
+                if after:
+                    conn.execute(after)
+            except Exception:
+                pass

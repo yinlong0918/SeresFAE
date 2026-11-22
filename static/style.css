@@ -17,6 +17,11 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .uchip { padding: 9px 18px; border-radius: 999px; border: 1px solid #d1d5db; background: #f8fafc; font-size: 15px; color: #1e3a5f; }
 .uchip:active { background: #2563eb; color: #fff; }
 .auth-or { text-align: center; color: #9ca3af; font-size: 13px; margin: 14px 0 10px; }
+.uchip-pending { opacity: .55; }
+.pend-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+.pend-name { flex: 1; font-weight: 600; }
+.pend-time { font-size: 12px; color: #9ca3af; }
+.sm { padding: 6px 12px; font-size: 13px; }
 
 /* 顶栏 */
 .bar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; background: #1e3a5f; color: #fff; padding: 12px 16px; }

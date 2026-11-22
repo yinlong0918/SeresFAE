@@ -29,7 +29,7 @@ async function loadUserChips() {
   const r = await api("/api/auth/users");
   const users = await r.json();
   $("#user-chips").innerHTML = users.map(u =>
-    `<button class="uchip" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.has_pin ? " 🔒" : ""}</button>`).join("");
+    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
     el.onclick = () => { $("#f-nickname").value = el.dataset.n; doAuth(); });
 }
@@ -53,11 +53,20 @@ async function doAuth() {
   const ep = authStep === "login" ? "login" : authStep;   // activate | register
   const r = await api("/api/auth/" + ep, { method: "POST", body: { nickname, pin } });
   const d = await r.json().catch(() => ({}));
+  if (r.ok && authStep === "register") {                                    // 注册成功 → 待审批
+    authStep = "login";
+    $("#f-pin").hidden = true; $("#f-pin").value = ""; $("#f-pin").placeholder = "该昵称设过PIN，请输入";
+    $("#auth-msg").textContent = "✓ 已提交，等管理员同意后就能进";
+    $("#auth-msg").style.color = "#15803d";
+    setTimeout(() => { $("#auth-msg").style.color = ""; loadUserChips(); }, 2000);
+    return;
+  }
   if (r.ok) { authStep = "login"; enterMain(d); return; }
   if (r.status === 428) { setAuthStep("activate", nickname); return; }        // 预置名单，首次设PIN
-  if (r.status === 401) { setAuthStep("login", nickname); return; }           // PIN 错误
+  if (r.status === 401 || r.status === 429) { setAuthStep("login", nickname); $("#auth-msg").textContent = d.detail || "PIN 错误"; return; }
+  if (r.status === 403) { $("#auth-msg").textContent = d.detail || "账号待审批"; $("#f-pin").hidden = true; authStep = "login"; return; }
   if (r.status === 404) {                                                     // 新同事
-    if (confirm(`新同事「${nickname}」加入记录组？`)) setAuthStep("register", nickname);
+    if (confirm(`新同事「${nickname}」加入记录组？（需管理员审批）`)) setAuthStep("register", nickname);
     return;
   }
   if (r.status === 409) { setAuthStep("login", nickname); return; }
@@ -74,8 +83,38 @@ async function enterMain(user) {
   $("#auth-view").hidden = true;
   $("#main-view").hidden = false;
   $("#me").textContent = user.display_name || user.nickname;
+  $("#btn-approve").hidden = user.role !== "admin";
   await Promise.all([loadChips(), loadRecords()]);
+  if (user.role === "admin") refreshPendingBadge();
 }
+
+/* ---------- 管理员审批 ---------- */
+async function refreshPendingBadge() {
+  const r = await api("/api/admin/pending");
+  const list = await r.json();
+  $("#btn-approve").textContent = list.length ? `⏳ 审批(${list.length})` : "⏳ 审批";
+}
+$("#btn-approve").onclick = async () => {
+  const r = await api("/api/admin/pending");
+  const list = await r.json();
+  $("#pending-list").innerHTML = list.length
+    ? list.map(u => `<div class="pend-row">
+        <span class="pend-name">${esc(u.nickname)}</span>
+        <span class="pend-time">${esc((u.created_at || "").slice(0, 16))}</span>
+        <button class="primary sm pend-ok" data-id="${u.id}">同意</button>
+        <button class="danger sm pend-no" data-id="${u.id}">拒绝</button>
+      </div>`).join("")
+    : '<div class="empty">没有待审批的人</div>';
+  $("#approve-modal").hidden = false;
+  $("#pending-list").querySelectorAll(".pend-ok,.pend-no").forEach(el =>
+    el.onclick = async () => {
+      await api(`/api/admin/${el.classList.contains("pend-ok") ? "approve" : "reject"}`, { method: "POST", body: { user_id: +el.dataset.id } });
+      el.closest(".pend-row").remove();
+      refreshPendingBadge();
+      if (!$("#pending-list").children.length) $("#pending-list").innerHTML = '<div class="empty">没有待审批的人</div>';
+    });
+};
+$("#a-close").onclick = () => $("#approve-modal").hidden = true;
 
 $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 

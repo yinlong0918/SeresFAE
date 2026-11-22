@@ -32,11 +32,33 @@ def auth_users():
     return auth.list_users()
 
 
-@app.post("/api/auth/register")
-def register(body: AuthIn, resp: Response):
+@app.post("/api/auth/register", status_code=202)
+def register(body: AuthIn):
     user = auth.register(body.nickname, body.pin, body.display_name)
-    resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
-    return user
+    return {"pending": True, "nickname": user["nickname"]}
+
+
+@app.get("/api/admin/pending")
+def admin_pending(admin=Depends(auth.admin_user)):
+    return auth.pending_users()
+
+
+class ApproveIn(BaseModel):
+    user_id: int
+
+
+@app.post("/api/admin/approve")
+def admin_approve(body: ApproveIn, admin=Depends(auth.admin_user)):
+    if not auth.approve(body.user_id):
+        raise HTTPException(404, "用户不存在")
+    return {"ok": True}
+
+
+@app.post("/api/admin/reject")
+def admin_reject(body: ApproveIn, admin=Depends(auth.admin_user)):
+    if not auth.reject(body.user_id):
+        raise HTTPException(404, "用户不存在或已审批")
+    return {"ok": True}
 
 
 @app.post("/api/auth/login")
