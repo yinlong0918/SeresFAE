@@ -22,8 +22,13 @@ def startup():
 
 class AuthIn(BaseModel):
     nickname: str
-    pin: str
+    pin: str = ""
     display_name: str = ""
+
+
+@app.get("/api/auth/users")
+def auth_users():
+    return auth.list_users()
 
 
 @app.post("/api/auth/register")

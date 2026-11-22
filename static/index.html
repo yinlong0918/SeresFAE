@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=3">
+<link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
 
@@ -12,14 +12,12 @@
 <div id="auth-view" class="auth-wrap" hidden>
   <div class="auth-card">
     <h1>赛力斯现场支持记录</h1>
-    <div class="tabs">
-      <button id="tab-login" class="tab active">登录</button>
-      <button id="tab-reg" class="tab">注册</button>
-    </div>
-    <input id="f-nickname" placeholder="昵称 / 姓名" autocomplete="username">
-    <input id="f-display" placeholder="真实姓名（可选，用于记录署名）" hidden>
-    <input id="f-pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN（4-8位数字）" autocomplete="current-password">
-    <button id="btn-auth" class="primary block">登录</button>
+    <div class="auth-hint">点你的名字直接进入</div>
+    <div id="user-chips" class="user-chips"></div>
+    <div class="auth-or">—— 新同事 ——</div>
+    <input id="f-nickname" placeholder="输入你的昵称" enterkeyhint="go" autocomplete="off">
+    <input id="f-pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="该昵称设过PIN，请输入" hidden>
+    <button id="btn-auth" class="primary block">进入</button>
     <div id="auth-msg" class="msg"></div>
   </div>
 </div>
@@ -104,6 +102,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=3"></script>
+<script src="/static/app.js?v=4"></script>
 </body>
 </html>

@@ -24,28 +24,43 @@ function showPage(p) {
 }
 document.querySelectorAll(".tb").forEach(el => el.onclick = () => showPage(el.dataset.page));
 
-/* ---------- 登录/注册 ---------- */
-let mode = "login";
-function setMode(m) {
-  mode = m;
-  $("#tab-login").classList.toggle("active", m === "login");
-  $("#tab-reg").classList.toggle("active", m === "reg");
-  $("#f-display").hidden = m === "login";
-  $("#btn-auth").textContent = m === "login" ? "登录" : "注册并登录";
-  $("#auth-msg").textContent = "";
+/* ---------- 登录/注册（昵称即账号） ---------- */
+async function loadUserChips() {
+  const r = await api("/api/auth/users");
+  const users = await r.json();
+  $("#user-chips").innerHTML = users.map(u =>
+    `<button class="uchip" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.has_pin ? " 🔒" : ""}</button>`).join("");
+  $("#user-chips").querySelectorAll(".uchip").forEach(el =>
+    el.onclick = () => { $("#f-nickname").value = el.dataset.n; doAuth(); });
 }
-$("#tab-login").onclick = () => setMode("login");
-$("#tab-reg").onclick = () => setMode("reg");
 
-$("#btn-auth").onclick = async () => {
-  const body = { nickname: $("#f-nickname").value, pin: $("#f-pin").value, display_name: $("#f-display").value };
-  const r = await api("/api/auth/" + (mode === "login" ? "login" : "register"), { method: "POST", body });
+async function doAuth() {
+  const nickname = $("#f-nickname").value.trim(), pin = $("#f-pin").value;
+  if (!nickname) { $("#auth-msg").textContent = "先输入昵称"; return; }
+  const r = await api("/api/auth/login", { method: "POST", body: { nickname, pin } });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { $("#auth-msg").textContent = d.detail || "操作失败"; return; }
-  enterMain(d);
-};
+  if (r.ok) { enterMain(d); return; }
+  if (r.status === 401) {                    // 该昵称设过 PIN
+    $("#f-pin").hidden = false;
+    $("#f-pin").focus();
+    $("#auth-msg").textContent = d.detail || "PIN 错误";
+    return;
+  }
+  if (r.status === 404) {                    // 新昵称 → 一键注册
+    if (!confirm(`新用户「${nickname}」加入？`)) return;
+    const rr = await api("/api/auth/register", { method: "POST", body: { nickname } });
+    const dd = await rr.json().catch(() => ({}));
+    if (rr.ok) { enterMain(dd); return; }
+    $("#auth-msg").textContent = dd.detail || "注册失败";
+    return;
+  }
+  $("#auth-msg").textContent = d.detail || "操作失败";
+}
+$("#btn-auth").onclick = doAuth;
+$("#f-nickname").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
+$("#f-pin").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
 
-function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; }
+function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; loadUserChips(); }
 
 async function enterMain(user) {
   $("#auth-view").hidden = true;
@@ -288,7 +303,6 @@ $("#m-del").onclick = async () => {
 
 /* ---------- init ---------- */
 (async () => {
-  setMode("login");
   const r = await api("/api/me").catch(() => null);
-  if (r && r.ok) enterMain(await r.json()); else showAuth();
+  if (r && r.ok) { enterMain(await r.json()); } else { showAuth(); loadUserChips(); }
 })();
