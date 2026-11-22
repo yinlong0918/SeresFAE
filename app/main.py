@@ -127,6 +127,28 @@ def _count_kw(rows, text_fields, rules):
     return [{"label": k, "count": v} for k, v in sorted(counts.items(), key=lambda x: -x[1]) if v > 0]
 
 
+@app.get("/api/similar")
+def similar(text: str = "", user=Depends(auth.current_user)):
+    import re
+    kws = set()
+    for t in re.findall(r"[0-9a-zA-Z]+|[一-鿿]{2,}", text):
+        kws.add(t)
+        if re.fullmatch(r"[一-鿿]{3,}", t):
+            kws.update(t[i:i + 2] for i in range(len(t) - 1))
+    if not kws:
+        return []
+    with db.db() as conn:
+        rows = conn.execute(f"SELECT {FIELDS} FROM records").fetchall()
+    scored = []
+    for r in rows:
+        hay = " ".join(r[f] or "" for f in ("vehicle_no", "symptom", "cause", "action", "remark"))
+        score = sum(1 for kw in kws if kw in hay)
+        if score:
+            scored.append((score, r))
+    scored.sort(key=lambda x: (-x[0], -x[1]["id"]))
+    return [dict(r) for _, r in scored[:6]]
+
+
 @app.get("/api/stats")
 def stats(user=Depends(auth.current_user)):
     with db.db() as conn:

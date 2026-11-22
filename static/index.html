@@ -81,21 +81,22 @@
       <h2 id="m-title">新增记录</h2>
       <button id="m-close" class="ghost">✕</button>
     </div>
-    <label>车编号<input id="r-vehicle" placeholder="如 174080"></label>
-    <label>故障现象<textarea id="r-symptom" rows="2" required></textarea></label>
-    <label>原因分析<textarea id="r-cause" rows="2"></textarea></label>
-    <label>处理措施<textarea id="r-action" rows="2"></textarea></label>
+    <label>车编号<input id="r-vehicle" placeholder="如 174080" enterkeyhint="next"></label>
+    <label>故障现象<textarea id="r-symptom" rows="2" required enterkeyhint="next"></textarea></label>
+    <div id="sim-list" class="sim-list" hidden></div>
+    <label>原因分析<textarea id="r-cause" rows="2" enterkeyhint="next"></textarea></label>
+    <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
     <div class="grid2">
-      <label>责任人<input id="r-owner"></label>
+      <label>责任人<input id="r-owner" enterkeyhint="next"></label>
       <label>状态
-        <select id="r-status">
+        <select id="r-status" enterkeyhint="next">
           <option>处理中</option>
           <option>已解决</option>
         </select>
       </label>
     </div>
-    <label>备注<textarea id="r-remark" rows="2"></textarea></label>
-    <label>日期<input id="r-date" type="date"></label>
+    <label>备注<textarea id="r-remark" rows="2" enterkeyhint="next"></textarea></label>
+    <label>日期<input id="r-date" type="date" enterkeyhint="done"></label>
     <div class="sheet-actions">
       <button id="m-del" class="danger" hidden>删除</button>
       <button id="m-save" class="primary">保存</button>

@@ -205,6 +205,47 @@ async function loadStatsPage() {
     <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24")}</div>`;
 }
 
+/* ---------- 编辑弹层：回车跳下一项 + 相似历史 ---------- */
+const FIELD_CHAIN = ["#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-status", "#r-remark", "#r-date"];
+FIELD_CHAIN.forEach((sel, i) => {
+  $(sel).addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      const next = FIELD_CHAIN[i + 1];
+      if (next) $(next).focus(); else $("#m-save").focus();
+    }
+  });
+});
+
+let simDeb;
+async function findSimilar(text) {
+  if (!text || text.trim().length < 2) { $("#sim-list").hidden = true; return; }
+  const r = await api(`/api/similar?text=${encodeURIComponent(text)}`);
+  const items = await r.json();
+  if (!items.length) { $("#sim-list").hidden = true; return; }
+  $("#sim-list").hidden = false;
+  $("#sim-list").innerHTML = `<div class="sim-head">相似历史（点一下可套用处理措施）</div>` +
+    items.map(x => `<button type="button" class="sim-item" data-id="${x.id}">
+      <span class="s-vno">${esc(x.vehicle_no) || "无编号"}</span>
+      <span class="s-sym">${esc(x.symptom).slice(0, 60)}</span>
+      ${x.action ? `<span class="s-act">→ ${esc(x.action).slice(0, 60)}</span>` : ""}
+    </button>`).join("");
+  $("#sim-list").querySelectorAll(".sim-item").forEach(el =>
+    el.onclick = () => {
+      const src = items.find(x => x.id === +el.dataset.id);
+      if (src.action && !$("#r-action").value.trim()) $("#r-action").value = src.action;
+      if (src.cause && !$("#r-cause").value.trim()) $("#r-cause").value = src.cause;
+      if (src.status === "已解决") $("#r-status").value = "已解决";
+      $("#sim-list").hidden = true;
+      $("#r-action").focus();
+    });
+}
+$("#r-symptom").addEventListener("input", () => {
+  clearTimeout(simDeb);
+  simDeb = setTimeout(() => findSimilar($("#r-symptom").value), 350);
+});
+$("#r-symptom").addEventListener("focusout", () => setTimeout(() => $("#sim-list").hidden = true, 200));
+
 /* ---------- 编辑弹层 ---------- */
 function openModal(r) {
   editingId = r ? r.id : null;

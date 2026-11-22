@@ -1,4 +1,5 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f3f4f6; color: #1f2937; font-size: 16px; }
 
 /* 登录 */
@@ -95,6 +96,15 @@ button:disabled { opacity: .45; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
 .sheet-actions .primary { flex: 1; padding: 13px; }
+
+/* 相似历史 */
+.sim-list { margin: 6px 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; }
+.sim-head { background: #eff6ff; padding: 6px 12px; font-size: 12px; color: #3b82f6; }
+.sim-item { display: block; width: 100%; text-align: left; background: #fff; border: none; border-top: 1px solid #e5e7eb; padding: 8px 12px; font-size: 13px; }
+.sim-item:active { background: #f0f9ff; }
+.sim-item .s-vno { font-weight: 600; color: #1e3a5f; margin-right: 6px; }
+.sim-item .s-sym { color: #374151; }
+.sim-item .s-act { color: #15803d; display: block; margin-top: 2px; font-size: 12px; }
 
 button { cursor: pointer; font-size: 15px; }
 .primary { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; }
