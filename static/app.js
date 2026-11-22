@@ -524,7 +524,7 @@ function donut(parts) {
 function stackedDaily(items) {
   const days = {};
   items.forEach(i => { (days[i.d] = days[i.d] || {})[i.status] = i.n; });
-  const keys = Object.keys(days).sort();
+  const keys = Object.keys(days).sort().reverse();
   const max = Math.max(...keys.map(d => Object.values(days[d]).reduce((a, b) => a + b, 0)), 1);
   return keys.map(d => {
     const total = Object.values(days[d]).reduce((a, b) => a + b, 0);
