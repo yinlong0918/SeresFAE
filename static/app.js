@@ -198,7 +198,7 @@ async function deviceLogin(nickname) {
   const dev = _devStore(), token = dev[nickname];
   if (!token) return;
   const r = await api("/api/auth/device", { method: "POST", body: { token } });
-  if (r.ok) { enterMain(await r.json()); return; }
+  if (r.ok) { location.reload(); return; }
   delete dev[nickname];
   localStorage.setItem("fae_dev", JSON.stringify(dev));
   renderDevChips();
@@ -241,7 +241,7 @@ async function doAuth() {
     setTimeout(() => { $("#auth-msg").style.color = ""; loadUserChips(); }, 2000);
     return;
   }
-  if (r.ok) { authStep = "login"; if (d.device_token) saveDevice(d.nickname, d.device_token); enterMain(d); return; }
+  if (r.ok) { authStep = "login"; if (d.device_token) saveDevice(d.nickname, d.device_token); location.reload(); return; }
   if (r.status === 428) { setAuthStep("activate", nickname); return; }        // 预置名单，首次设PIN
   if (r.status === 401 || r.status === 429) { setAuthStep("login", nickname); $("#auth-msg").textContent = d.detail || "PIN 错误"; return; }
   if (r.status === 403) { $("#auth-msg").textContent = d.detail || "账号待审批"; $("#f-pin").hidden = true; authStep = "login"; return; }
