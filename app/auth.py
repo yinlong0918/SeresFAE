@@ -163,6 +163,28 @@ def issue_session(user_id: int) -> str:
     return token
 
 
+def issue_device_token(user_id: int) -> str:
+    """长期设备凭证：某台手机输过一次PIN后，本机以后可凭它免密换会话。"""
+    token = secrets.token_urlsafe(32)
+    with db() as conn:
+        conn.execute("INSERT INTO device_tokens (token, user_id) VALUES (?,?)", (token, user_id))
+    return token
+
+
+def user_by_device_token(token: str) -> dict:
+    with db() as conn:
+        row = conn.execute(
+            """SELECT u.id, u.nickname, u.display_name, u.role, u.approved FROM device_tokens t
+               JOIN users u ON u.id = t.user_id WHERE t.token=?""",
+            (token,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(401, "设备凭证无效")
+    if not row["approved"]:
+        raise HTTPException(403, "账号还在等管理员审批")
+    return _user_dict(row)
+
+
 def drop_session(token: str):
     with db() as conn:
         conn.execute("DELETE FROM sessions WHERE token=?", (token,))

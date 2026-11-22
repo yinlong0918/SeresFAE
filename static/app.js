@@ -175,6 +175,36 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => { if (!document.hidden) refreshCurrentPage(); }, 60000);
 
 /* ---------- 登录/注册（昵称即账号） ---------- */
+function _devStore() { try { return JSON.parse(localStorage.getItem("fae_dev") || "{}"); } catch (_) { return {}; } }
+function saveDevice(nickname, token) {
+  const d = _devStore(); d[nickname] = token;
+  localStorage.setItem("fae_dev", JSON.stringify(d));
+}
+function renderDevChips() {
+  const dev = _devStore(), names = Object.keys(dev), box = $("#dev-chips");
+  $("#dev-sec").hidden = !names.length;
+  if (!names.length) return;
+  box.innerHTML = names.map(n =>
+    `<button class="uchip devchip" data-n="${esc(n)}">${esc(n)}<span class="dev-x" data-x="${esc(n)}">×</span></button>`).join("");
+  box.querySelectorAll(".devchip").forEach(el => el.onclick = () => deviceLogin(el.dataset.n));
+  box.querySelectorAll(".dev-x").forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    const d = _devStore(); delete d[el.dataset.x];
+    localStorage.setItem("fae_dev", JSON.stringify(d));
+    renderDevChips();
+  });
+}
+async function deviceLogin(nickname) {
+  const dev = _devStore(), token = dev[nickname];
+  if (!token) return;
+  const r = await api("/api/auth/device", { method: "POST", body: { token } });
+  if (r.ok) { enterMain(await r.json()); return; }
+  delete dev[nickname];
+  localStorage.setItem("fae_dev", JSON.stringify(dev));
+  renderDevChips();
+  $("#auth-msg").textContent = "本机凭证已失效，请输PIN登录";
+}
+
 async function loadUserChips() {
   const r = await api("/api/auth/users");
   const users = await r.json();
@@ -211,7 +241,7 @@ async function doAuth() {
     setTimeout(() => { $("#auth-msg").style.color = ""; loadUserChips(); }, 2000);
     return;
   }
-  if (r.ok) { authStep = "login"; enterMain(d); return; }
+  if (r.ok) { authStep = "login"; if (d.device_token) saveDevice(d.nickname, d.device_token); enterMain(d); return; }
   if (r.status === 428) { setAuthStep("activate", nickname); return; }        // 预置名单，首次设PIN
   if (r.status === 401 || r.status === 429) { setAuthStep("login", nickname); $("#auth-msg").textContent = d.detail || "PIN 错误"; return; }
   if (r.status === 403) { $("#auth-msg").textContent = d.detail || "账号待审批"; $("#f-pin").hidden = true; authStep = "login"; return; }
@@ -227,7 +257,7 @@ $("#f-nickname").addEventListener("keydown", e => { if (e.key === "Enter") doAut
 $("#f-pin").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
 $("#f-pin").hidden = true;
 
-function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; loadUserChips(); }
+function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; renderDevChips(); loadUserChips(); }
 
 async function enterMain(user) {
   currentUser = user;

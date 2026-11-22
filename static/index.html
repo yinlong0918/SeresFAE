@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=53">
+<link rel="stylesheet" href="/static/style.css?v=54">
 </head>
 <body>
 
@@ -12,7 +12,12 @@
 <div id="auth-view" class="auth-wrap" hidden>
   <div class="auth-card">
     <h1>赛力斯现场支持记录</h1>
-    <div class="auth-hint">点你的名字直接进入</div>
+    <div id="dev-sec" hidden>
+      <div class="auth-hint">本机登录过，点一下直接进：</div>
+      <div id="dev-chips" class="user-chips"></div>
+      <div class="auth-or">—— 其他成员（需PIN） ——</div>
+    </div>
+    <div class="auth-hint">点你的名字，输PIN进入</div>
     <div id="user-chips" class="user-chips"></div>
     <div class="auth-or">—— 新同事 ——</div>
     <input id="f-nickname" placeholder="输入你的昵称" enterkeyhint="go" autocomplete="off">
@@ -151,6 +156,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=53"></script>
+<script src="/static/app.js?v=54"></script>
 </body>
 </html>
