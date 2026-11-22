@@ -338,20 +338,55 @@ async function loadChanges() {
       const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value)}`
         : c.field === "删除" ? `删除记录 ${esc(c.old_value)}`
         : `${esc(c.field)}：<b>${esc(c.old_value) || "空"}</b> → <b>${esc(c.new_value) || "空"}</b>`;
-      return `<div class="chg-row" data-rid="${c.record_id}">
-        <div class="chg-t"><span>${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}</span>
-          <span class="chg-right">${c.symptom != null ? '<span class="chg-go">定位记录 ›</span>' : ""}<span class="chg-arrow">›</span></span></div>
-        <div class="chg-c">${diff} ${ref}</div>
+      return `<div class="chg-row" data-rid="${c.record_id}" data-cid="${c.id}">
+        <div class="chg-del">删除</div>
+        <div class="chg-in">
+          <div class="chg-t"><span>${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}</span>
+            <span class="chg-right">${c.symptom != null ? '<span class="chg-go">定位记录 ›</span>' : ""}<span class="chg-arrow">›</span></span></div>
+          <div class="chg-c">${diff} ${ref}</div>
+        </div>
       </div>`;
     }).join("") : '<div class="empty">还没有更改记录</div>';
     $("#chg-list").querySelectorAll(".chg-row").forEach(el => {
-      el.onclick = () => el.classList.toggle("open");
+      const inner = el.querySelector(".chg-in");
+      inner.onclick = () => el.classList.toggle("open");
       const go = el.querySelector(".chg-go");
       if (go) go.onclick = e => { e.stopPropagation(); jumpToRecord(+el.dataset.rid); };
+      el.querySelector(".chg-del").onclick = async () => {
+        if (!confirm("确定删除这条更改记录？")) { inner.style.transform = ""; el._open = false; return; }
+        const r = await api(`/api/changes/${el.dataset.cid}`, { method: "DELETE" });
+        if (r.ok) el.remove(); else alert("删除失败");
+      };
+      attachSwipe(el);
     });
   } catch (e) {
     $("#chg-list").innerHTML = '<div class="load-err">加载失败</div>';
   }
+}
+/* 更改记录：管理员左滑露出删除 */
+function attachSwipe(el) {
+  if (currentUser?.role !== "admin") return;
+  const inner = el.querySelector(".chg-in");
+  let sx = 0, sy = 0, dx = 0, swiping = false;
+  el.addEventListener("touchstart", e => {
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; swiping = false;
+    inner.style.transition = "none";
+  }, { passive: true });
+  el.addEventListener("touchmove", e => {
+    const mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+    if (!swiping) {
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) swiping = true;
+      else return;
+    }
+    dx = Math.max(-90, Math.min(0, mx + (el._open ? -90 : 0)));
+    inner.style.transform = `translateX(${dx}px)`;
+  }, { passive: true });
+  el.addEventListener("touchend", () => {
+    inner.style.transition = "";
+    if (!swiping) return;
+    el._open = dx < -45;
+    inner.style.transform = el._open ? "translateX(-90px)" : "";
+  });
 }
 async function jumpToRecord(rid) {
   filterStatus = ""; $("#q").value = "";

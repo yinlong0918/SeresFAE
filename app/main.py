@@ -417,6 +417,15 @@ def list_changes(user_name: str = "", date: str = "", user=Depends(auth.current_
     return {"items": items, "users": users}
 
 
+@app.delete("/api/changes/{cid}")
+def delete_change(cid: int, admin=Depends(auth.admin_user)):
+    with db.db() as conn:
+        cur = conn.execute("DELETE FROM record_changes WHERE id=?", (cid,))
+        if cur.rowcount == 0:
+            raise HTTPException(404, "记录不存在")
+    return {"ok": True}
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
