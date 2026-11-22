@@ -579,7 +579,7 @@ function renderList() {
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
-      <div class="meta"><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
+      <div class="meta"><a href="#" class="edit detail-copy" data-id="${r.id}">📋 拷贝</a><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
     </td></tr>`;
   }
   $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
@@ -604,8 +604,39 @@ function renderList() {
         el.className = `status-sel badge ${statusCls(el.value)}`;
       } else if (rec) { el.value = rec.status; }
     });
-  $("#list").querySelectorAll(".edit").forEach(el =>
+  $("#list").querySelectorAll(".detail-edit").forEach(el =>
     el.onclick = e => { e.preventDefault(); openModal(records.find(x => x.id === +el.dataset.id)); });
+  $("#list").querySelectorAll(".detail-copy").forEach(el =>
+    el.onclick = e => { e.preventDefault(); copyRecord(records.find(x => x.id === +el.dataset.id)); });
+}
+
+async function copyRecord(r) {
+  if (!r) return;
+  const lines = [
+    `【现场支持记录】#${r.id}`,
+    r.vehicle_no && `车号：${r.vehicle_no}`,
+    r.report_date && `日期：${r.report_date}`,
+    r.status && `状态：${r.status}`,
+    r.symptom && `现象：${r.symptom}`,
+    r.cause && `原因：${r.cause}`,
+    r.action && `措施：${r.action}`,
+    r.owner && `解决人：${r.owner}`,
+    r.reporter && `记录人：${r.reporter}`,
+    r.remark && `备注：${r.remark}`,
+  ].filter(Boolean).join("\n");
+  try {
+    await navigator.clipboard.writeText(lines);
+    toast("已拷贝，去微信粘贴吧");
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = lines;
+    ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("已拷贝，去微信粘贴吧"); }
+    catch (_) { toast("拷贝失败，请长按文字复制", false); }
+    ta.remove();
+  }
 }
 
 let deb;
