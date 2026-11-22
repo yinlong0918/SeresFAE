@@ -402,6 +402,7 @@ class BatchIn(BaseModel):
     status: str = ""
     reporter: str = ""
     owner: str = ""
+    delete: bool = False
 
 
 @app.post("/api/records/batch")
@@ -410,9 +411,30 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
         raise HTTPException(400, "未选择记录")
     if len(body.ids) > 500:
         raise HTTPException(400, "一次最多500条")
+    is_admin = user.get("role") == "admin"
+    if body.delete:
+        if not is_admin:
+            raise HTTPException(403, "只有管理员可以批量删除")
+        deleted = 0
+        files = []
+        with db.db() as conn:
+            for rid in body.ids:
+                row = conn.execute("SELECT vehicle_no, symptom FROM records WHERE id=?", (rid,)).fetchone()
+                if not row:
+                    continue
+                conn.execute("DELETE FROM records WHERE id=?", (rid,))
+                files += conn.execute("SELECT filename FROM record_photos WHERE record_id=?", (rid,)).fetchall()
+                conn.execute("DELETE FROM record_photos WHERE record_id=?", (rid,))
+                log_change(conn, rid, user, "删除", f"{row['vehicle_no'] or '无车号'} {row['symptom'][:50]}", "")
+                deleted += 1
+        for f in files:
+            try:
+                os.remove(os.path.join(PHOTO_DIR, f["filename"]))
+            except OSError:
+                pass
+        return {"ok": deleted, "denied": 0}
     if body.status and body.status not in ("已记录", "处理中", "待定", "已解决"):
         raise HTTPException(400, "状态无效")
-    is_admin = user.get("role") == "admin"
     if not is_admin and (body.reporter or body.owner):
         raise HTTPException(403, "只有管理员可以批量修改记录人/解决人")
     names = {user.get("nickname"), user.get("display_name")} - {""}

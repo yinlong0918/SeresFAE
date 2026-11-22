@@ -686,6 +686,7 @@ function toggleBatch(on) {
   if (!batchMode) selectedIds.clear();
   expandedId = null;
   $("#batch-bar").hidden = !batchMode;
+  $("#b-del").hidden = currentUser?.role !== "admin";
   renderList();
 }
 
@@ -860,6 +861,18 @@ $("#b-apply").onclick = async () => {
     toggleBatch(false);
     loadChips(); loadRecords();
   } else toast(d.detail || "批量修改失败", false);
+};
+
+$("#b-del").onclick = async () => {
+  if (!selectedIds.size) { toast("先勾选记录", false); return; }
+  if (!confirm(`确定删除选中的 ${selectedIds.size} 条记录？此操作不可恢复`)) return;
+  const r = await api("/api/records/batch", { method: "POST", body: { ids: [...selectedIds], delete: true } });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    toast(`已删除 ${d.ok} 条`);
+    toggleBatch(false);
+    loadChips(); loadRecords();
+  } else toast(d.detail || "删除失败", false);
 };
 
 let deb;
