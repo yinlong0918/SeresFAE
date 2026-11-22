@@ -755,27 +755,27 @@ $("#btn-quick-save").onclick = async () => {
 
 $("#btn-add-full").onclick = () => openModal(null);
 
-/* 语音输入：按住说话；不支持的环境按下提示 */
+/* 语音输入：点一下开始持续听写，再点一下结束；不支持的环境提示 */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 {
   const btn = $("#btn-voice");
   btn.hidden = false;
   if (!SR) {
     btn.classList.add("unavail");
-    btn.innerHTML = '🎤 按住 说话 <span class="v-off">暂不可用</span>';
-    btn.addEventListener("pointerdown", e => {
-      e.preventDefault();
+    btn.innerHTML = '🎤 语音输入 <span class="v-off">暂不可用</span>';
+    btn.addEventListener("click", () => {
       $("#voice-tip").innerHTML = "⚠️ 这个浏览器不支持语音接口，请点输入框后用<b>键盘上的话筒键</b>说话";
     });
   }
 }
 if (SR) {
   const btn = $("#btn-voice");
-  let rec = null, listening = false;
-  const stop = () => { if (listening) rec.stop(); };
-  const start = e => {
-    e.preventDefault();
-    if (listening) return;
+  let rec = null, wantListening = false;
+  const setUI = on => {
+    btn.classList.toggle("rec", on);
+    btn.textContent = on ? "🔴 语音输入中…再按一下结束" : "🎤 语音输入";
+  };
+  const start = () => {
     rec = new SR();
     rec.lang = "zh-CN"; rec.continuous = true; rec.interimResults = true;
     rec.onresult = ev => {
@@ -787,14 +787,17 @@ if (SR) {
         previewQuick();
       }
     };
-    const end = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤 按住 说话"; };
-    rec.onend = end; rec.onerror = end;
-    try { rec.start(); listening = true; btn.classList.add("rec"); btn.textContent = "🔴 松开 结束"; } catch (_) {}
+    const keepAlive = () => { if (wantListening) { try { rec.start(); return; } catch (_) {} } setUI(false); };
+    rec.onend = keepAlive; rec.onerror = keepAlive;   // 静音自动断开时重启，保持"一直听"
+    try { rec.start(); wantListening = true; setUI(true); } catch (_) {}
   };
-  btn.addEventListener("pointerdown", start);
-  btn.addEventListener("pointerup", stop);
-  btn.addEventListener("pointercancel", stop);
-  btn.addEventListener("pointerleave", stop);
+  btn.onclick = () => {
+    if (wantListening) {
+      wantListening = false;
+      try { rec.stop(); } catch (_) {}
+      setUI(false);
+    } else start();
+  };
 }
 
 /* ---------- 统计页 ---------- */
