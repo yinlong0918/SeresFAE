@@ -71,6 +71,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .badge { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
 .badge.ok { background: #dcfce7; color: #15803d; }
 .badge.wip { background: #fef3c7; color: #b45309; }
+.badge.log { background: #e2e8f0; color: #475569; }
+.num.log-n { color: #64748b; }
 .sym { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
 .detail { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-size: 14px; color: #4b5563; }
 .detail .row { margin-bottom: 4px; white-space: pre-wrap; }

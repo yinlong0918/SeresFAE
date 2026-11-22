@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=10">
+<link rel="stylesheet" href="/static/style.css?v=11">
 </head>
 <body>
 
@@ -110,14 +110,17 @@
     <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
     <div id="sim-action" class="sim-list" hidden></div>
     <div class="grid2">
-      <label>输入人<input id="r-owner" enterkeyhint="next"></label>
-      <label>状态
-        <select id="r-status" enterkeyhint="next">
-          <option>处理中</option>
-          <option>已解决</option>
-        </select>
-      </label>
+      <label>解决人<input id="r-owner" list="member-list" enterkeyhint="next"></label>
+      <label>期望解决人<input id="r-expected" list="member-list" placeholder="可输入或选择" enterkeyhint="next"></label>
     </div>
+    <datalist id="member-list"></datalist>
+    <label>状态
+      <select id="r-status" enterkeyhint="next">
+        <option>已记录</option>
+        <option>处理中</option>
+        <option>已解决</option>
+      </select>
+    </label>
     <label>备注<textarea id="r-remark" rows="2" enterkeyhint="next"></textarea></label>
     <label>日期<input id="r-date" type="date" enterkeyhint="done"></label>
     <div class="sheet-actions">
@@ -127,6 +130,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=10"></script>
+<script src="/static/app.js?v=11"></script>
 </body>
 </html>

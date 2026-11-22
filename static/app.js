@@ -87,6 +87,8 @@ async function enterMain(user) {
   $("#me").textContent = user.display_name || user.nickname;
   await Promise.all([loadChips(), loadRecords()]);
   if (user.role === "admin") refreshPendingBadge();
+  fetch("/api/auth/users").then(r => r.json()).then(us =>
+    $("#member-list").innerHTML = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">`).join(""));
 }
 
 function updatePendingBadge(n) {
@@ -154,7 +156,7 @@ $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method:
 async function loadChips() {
   const r = await api("/api/stats");
   const s = await r.json();
-  const chips = [{ k: "", label: "全部", n: s.total }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
+  const chips = [{ k: "", label: "全部", n: s.total }, { k: "已记录", n: s.by_status["已记录"] || 0 }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
   $("#stat-row").innerHTML = chips.map(c =>
     `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("");
   $("#stat-row").querySelectorAll(".chip").forEach(el =>
@@ -174,7 +176,7 @@ const COLS = [
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
-  { k: "owner", label: "输入人" },
+  { k: "owner", label: "解决人" },
   { k: "reporter", label: "记录人" },
   { k: "report_date", label: "日期" },
 ];
@@ -205,14 +207,14 @@ function renderList() {
     body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
       <td class="c-sym">${esc(r.symptom)}</td>
-      <td><span class="badge ${r.status === "已解决" ? "ok" : "wip"}">${esc(r.status)}</span></td>
+      <td><span class="badge ${r.status === "已解决" ? "ok" : r.status === "处理中" ? "wip" : "log"}">${esc(r.status)}</span></td>
       <td>${esc(r.owner) || "—"}</td>
       <td>${esc(r.reporter) || "—"}</td>
       <td class="c-date">${esc(r.report_date) || "—"}</td>
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
-        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("输入人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
       <div class="meta"><span></span><a href="#" class="edit" data-id="${r.id}">编辑 ›</a></div>
     </td></tr>`;
@@ -243,10 +245,11 @@ function parseQuick(text) {
   const nums = t.match(/\d{5,7}/g) || [];
   const vehicle = nums[0] || "";
   for (const n of nums) t = t.replace(n, " ");
-  const neg = /无法解决|未解决|解决不了|待排查|待确认/.test(t);
+  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中/.test(t);
   const solved = !neg && /已解决|已修复|修复|解决了|解决|恢复正常|恢复|正常|OK|已过标定|过标定/i.test(t);
+  const wip = /处理中|待排查|待确认|交接/.test(t);
   const symptom = t.replace(/已解决|已修复/g, "").replace(/\s+/g, " ").trim();
-  return { vehicle_no: vehicle, symptom, status: solved ? "已解决" : "处理中",
+  return { vehicle_no: vehicle, symptom, status: solved ? "已解决" : wip ? "处理中" : "已记录",
            remark: nums.length > 1 ? "同批车号: " + nums.slice(1).join("、") : "" };
 }
 
@@ -260,7 +263,7 @@ function previewQuick() {
   $("#quick-preview").innerHTML =
     `<div class="pr"><span class="pk">车编号</span>${esc(p.vehicle_no) || '<span style="color:#9ca3af">无</span>'}</div>` +
     `<div class="pr"><span class="pk">现象</span>${esc(p.symptom)}</div>` +
-    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : "#b45309"}">${p.status}</b></div>`;
+    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : "#64748b"}">${p.status}</b></div>`;
 }
 $("#quick-text").oninput = previewQuick;
 
@@ -330,14 +333,15 @@ function bars(items, color) {
 async function loadStatsPage() {
   const r = await api("/api/stats");
   const s = await r.json();
-  const ok = s.by_status["已解决"] || 0, wip = s.by_status["处理中"] || 0;
+  const ok = s.by_status["已解决"] || 0, wip = s.by_status["处理中"] || 0, logged = s.by_status["已记录"] || 0;
   const rate = s.total ? Math.round(ok / s.total * 100) : 0;
   $("#stats-body").innerHTML = `
     <div class="stat-card"><h3>总览</h3>
       <div class="big-nums">
         <div class="bn"><div class="num">${s.total}</div><div class="lb">总记录</div></div>
-        <div class="bn"><div class="num ok">${ok}</div><div class="lb">已解决</div></div>
+        <div class="bn"><div class="num log-n">${logged}</div><div class="lb">已记录</div></div>
         <div class="bn"><div class="num wip">${wip}</div><div class="lb">处理中</div></div>
+        <div class="bn"><div class="num ok">${ok}</div><div class="lb">已解决</div></div>
         <div class="bn"><div class="num">${rate}%</div><div class="lb">解决率</div></div>
       </div>
     </div>
@@ -348,7 +352,7 @@ async function loadStatsPage() {
 }
 
 /* ---------- 编辑弹层：回车跳下一项 + 相似历史 ---------- */
-const FIELD_CHAIN = ["#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-status", "#r-remark", "#r-date"];
+const FIELD_CHAIN = ["#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-status", "#r-remark", "#r-date"];
 FIELD_CHAIN.forEach((sel, i) => {
   $(sel).addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -421,7 +425,8 @@ function openModal(r) {
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
   $("#r-owner").value = r?.owner ?? (currentUser?.display_name || currentUser?.nickname || "");
-  $("#r-status").value = r?.status || "处理中";
+  $("#r-expected").value = r?.expected_owner || "";
+  $("#r-status").value = r?.status || "已记录";
   $("#r-remark").value = r?.remark || "";
   $("#r-date").value = r?.report_date || new Date().toISOString().slice(0, 10);
   $("#modal").hidden = false;
@@ -432,7 +437,7 @@ $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = 
 $("#m-save").onclick = async () => {
   const body = {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
-    action: $("#r-action").value, owner: $("#r-owner").value, status: $("#r-status").value,
+    action: $("#r-action").value, owner: $("#r-owner").value, expected_owner: $("#r-expected").value, status: $("#r-status").value,
     remark: $("#r-remark").value, report_date: $("#r-date").value,
   };
   if (!body.symptom.trim()) { alert("请填写故障现象"); return; }

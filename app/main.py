@@ -113,12 +113,13 @@ class RecordIn(BaseModel):
     cause: str = ""
     action: str = ""
     owner: str = ""
-    status: str = "处理中"
+    expected_owner: str = ""
+    status: str = "已记录"
     remark: str = ""
     report_date: str = ""
 
 
-FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, status, remark, reporter, report_date, created_at, updated_at"
+FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, created_at, updated_at"
 
 
 @app.get("/api/records")
@@ -126,8 +127,8 @@ def list_records(q: str = "", status: str = "", user=Depends(auth.current_user))
     sql, args = f"SELECT {FIELDS} FROM records", []
     where = []
     if q:
-        where.append("(vehicle_no LIKE ? OR symptom LIKE ? OR cause LIKE ? OR action LIKE ? OR owner LIKE ? OR reporter LIKE ? OR remark LIKE ?)")
-        args += [f"%{q}%"] * 7
+        where.append("(vehicle_no LIKE ? OR symptom LIKE ? OR cause LIKE ? OR action LIKE ? OR owner LIKE ? OR expected_owner LIKE ? OR reporter LIKE ? OR remark LIKE ?)")
+        args += [f"%{q}%"] * 8
     if status:
         where.append("status=?")
         args.append(status)
@@ -181,11 +182,7 @@ def _count_kw(rows, text_fields, rules):
 @app.get("/api/similar")
 def similar(text: str = "", user=Depends(auth.current_user)):
     import re
-    kws = set()
-    for t in re.findall(r"[0-9a-zA-Z]+|[一-鿿]{2,}", text):
-        kws.add(t)
-        if re.fullmatch(r"[一-鿿]{3,}", t):
-            kws.update(t[i:i + 2] for i in range(len(t) - 1))
+    kws = set(re.findall(r"[0-9a-zA-Z]+|[一-鿿]", text or ""))
     if not kws:
         return []
     with db.db() as conn:
@@ -210,21 +207,18 @@ def suggest(field: str, q: str = "", user=Depends(auth.current_user)):
     if not col:
         raise HTTPException(400, "bad field")
     import re
-    kws = set()
-    for t in re.findall(r"[0-9a-zA-Z]+|[一-鿿]{2,}", q or ""):
-        kws.add(t)
-        if re.fullmatch(r"[一-鿿]{3,}", t):
-            kws.update(t[i:i + 2] for i in range(len(t) - 1))
+    kws = set(re.findall(r"[0-9a-zA-Z]+|[一-鿿]", q or ""))
     with db.db() as conn:
         rows = conn.execute(f"SELECT DISTINCT {col} v FROM records WHERE {col} != ''").fetchall()
     items = []
     for r in rows:
         v = r["v"]
+        if kws and not all(kw in v for kw in kws):
+            continue
         score = sum(1 for kw in kws if kw in v) if kws else 1
-        if score:
-            items.append((score, v))
-    items.sort(key=lambda x: (-x[0], len(x[1])))
-    return [v for _, v in items[:6]]
+        items.append((0 if q and q in v else 1, -score, len(v), v))
+    items.sort()
+    return [v for *_, v in items[:8]]
 
 
 @app.get("/api/stats")
@@ -248,10 +242,10 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
     uname = user.get("display_name") or user["nickname"]
     with db.db() as conn:
         cur = conn.execute(
-            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, status, remark, reporter, report_date, created_by)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, created_by)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             body.owner.strip() or uname, body.status, body.remark.strip(),
+             body.owner.strip() or uname, body.expected_owner.strip(), body.status, body.remark.strip(),
              uname, body.report_date.strip(), user["id"]),
         )
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (cur.lastrowid,)).fetchone())
@@ -263,10 +257,10 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         if not conn.execute("SELECT 1 FROM records WHERE id=?", (rid,)).fetchone():
             raise HTTPException(404, "记录不存在")
         conn.execute(
-            """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, status=?, remark=?,
+            """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
                report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             body.owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
+             body.owner.strip(), body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
         )
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone())
 

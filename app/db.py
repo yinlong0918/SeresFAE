@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS records (
   cause TEXT DEFAULT '',
   action TEXT DEFAULT '',
   owner TEXT DEFAULT '',
-  status TEXT DEFAULT '处理中',
+  expected_owner TEXT DEFAULT '',
+  status TEXT DEFAULT '已记录',
   remark TEXT DEFAULT '',
   reporter TEXT DEFAULT '',
   report_date TEXT DEFAULT '',
@@ -59,6 +60,7 @@ def init():
             ("ALTER TABLE users ADD COLUMN approved INTEGER DEFAULT 0", "UPDATE users SET approved=1"),
             ("ALTER TABLE users ADD COLUMN failed_attempts INTEGER DEFAULT 0", None),
             ("ALTER TABLE users ADD COLUMN locked_until TEXT", None),
+            ("ALTER TABLE records ADD COLUMN expected_owner TEXT DEFAULT ''", None),
         ):
             try:
                 conn.execute(stmt)
