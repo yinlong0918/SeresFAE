@@ -117,6 +117,7 @@ class RecordIn(BaseModel):
     expected_owner: str = ""
     status: str = "已记录"
     remark: str = ""
+    reporter: str = ""
     report_date: str = ""
 
 
@@ -275,8 +276,8 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
 
 
 FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
-                "owner": "解决人", "expected_owner": "期望处理人", "status": "状态", "remark": "备注",
-                "report_date": "日期"}
+                "owner": "解决人", "status": "状态", "remark": "备注",
+                "reporter": "记录人", "report_date": "日期"}
 
 
 def log_change(conn, rid: int, user, field: str, old: str, new: str):
@@ -297,7 +298,8 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         is_reporter = bool(old["reporter"]) and old["reporter"] in names
         is_solver = bool(old["owner"]) and old["owner"] in names
         SOLVER_FIELDS = {"cause", "action"}
-        vals = {"owner": body.owner.strip() or (old["reporter"] or "")}
+        vals = {"owner": body.owner.strip() or (old["reporter"] or ""),
+                "reporter": body.reporter.strip() or (old["reporter"] or "")}
         changed = []
         for k, label in FIELD_LABELS.items():
             new_v = vals.get(k, getattr(body, k) if hasattr(body, k) else "")
@@ -307,7 +309,7 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         denied = [
             label for k, label, new_v in changed
             if not is_admin and (
-                (k == "owner" and not (not old["owner"] and new_v == (old["reporter"] or ""))) or
+                k == "reporter" or
                 (k in SOLVER_FIELDS and not (is_solver or is_reporter)) or
                 (k == "remark" and not (is_reporter or is_solver)) or
                 (k not in SOLVER_FIELDS and k != "remark" and not is_reporter)
@@ -317,9 +319,9 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             raise HTTPException(403, "无权修改：" + "、".join(denied))
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
-               report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
+               reporter=?, report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             vals["owner"], body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
+             vals["owner"], vals["owner"], body.status, body.remark.strip(), vals["reporter"], body.report_date.strip(), rid),
         )
         for k, label, new_v in changed:
             log_change(conn, rid, user, label, old[k], new_v)

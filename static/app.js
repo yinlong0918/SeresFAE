@@ -473,7 +473,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
-        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望处理人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
@@ -793,8 +793,8 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  setMemberSelect($("#r-owner"), r?.owner || (currentUser?.display_name || currentUser?.nickname || ""));
-  setMemberSelect($("#r-expected"), r?.expected_owner || "");
+  setMemberSelect($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
+  setMemberSelect($("#r-expected"), r?.owner || "");
   $("#r-status").value = r?.status || "已记录";
   const adm = currentUser?.role === "admin";
   const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
@@ -824,7 +824,8 @@ $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = 
 $("#m-save").onclick = async () => {
   const body = {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
-    action: $("#r-action").value, owner: $("#r-owner").value, expected_owner: $("#r-expected").value, status: $("#r-status").value,
+    action: $("#r-action").value, owner: $("#r-expected").value, expected_owner: $("#r-expected").value,
+    reporter: $("#r-owner").value, status: $("#r-status").value,
     remark: $("#r-remark").value, report_date: $("#r-date").value.replace("T", " "),
   };
   if (!body.symptom.trim()) { alert("请填写故障现象"); return; }
