@@ -397,6 +397,59 @@ def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
     return {"ok": True}
 
 
+class BatchIn(BaseModel):
+    ids: list[int]
+    status: str = ""
+    reporter: str = ""
+    owner: str = ""
+
+
+@app.post("/api/records/batch")
+def batch_update(body: BatchIn, user=Depends(auth.current_user)):
+    if not body.ids:
+        raise HTTPException(400, "未选择记录")
+    if len(body.ids) > 500:
+        raise HTTPException(400, "一次最多500条")
+    if body.status and body.status not in ("已记录", "处理中", "待定", "已解决"):
+        raise HTTPException(400, "状态无效")
+    is_admin = user.get("role") == "admin"
+    if not is_admin and (body.reporter or body.owner):
+        raise HTTPException(403, "只有管理员可以批量修改记录人/解决人")
+    names = {user.get("nickname"), user.get("display_name")} - {""}
+    ok = denied = 0
+    with db.db() as conn:
+        for rid in body.ids:
+            old = conn.execute("SELECT status, reporter, owner FROM records WHERE id=?", (rid,)).fetchone()
+            if not old:
+                denied += 1
+                continue
+            sets, logs = {}, []
+            if body.status and old["status"] != body.status:
+                if not (is_admin or (old["reporter"] or "") in names):
+                    denied += 1
+                    continue
+                sets["status"] = body.status
+                logs.append(("状态", old["status"], body.status))
+            if is_admin:
+                if body.reporter and (old["reporter"] or "") != body.reporter:
+                    sets["reporter"] = body.reporter
+                    logs.append(("记录人", old["reporter"] or "", body.reporter))
+                if body.owner and (old["owner"] or "") != body.owner:
+                    sets["owner"] = body.owner
+                    sets["expected_owner"] = body.owner
+                    logs.append(("解决人", old["owner"] or "", body.owner))
+            if not sets:
+                continue
+            conn.execute(
+                "UPDATE records SET " + ", ".join(f"{k}=?" for k in sets) +
+                ", updated_at=datetime('now','localtime') WHERE id=?",
+                list(sets.values()) + [rid])
+            for label, ov, nv in logs:
+                log_change(conn, rid, user, label, ov, nv)
+            ok += 1
+    return {"ok": ok, "denied": denied}
+
+
 @app.delete("/api/records/{rid}")
 def delete_record(rid: int, user=Depends(auth.admin_user)):
     with db.db() as conn:

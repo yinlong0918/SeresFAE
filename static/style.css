@@ -263,3 +263,12 @@ button { cursor: pointer; font-size: 15px; }
 #x-modal input[type="date"] { padding: 8px 10px; font-size: 14px; }
 #x-modal .sheet-actions .secondary, #x-modal .sheet-actions .primary { flex: 1; padding: 12px 6px; font-size: 14px; }
 .meta .detail-copy { font-size: 15px; }
+
+/* 批量模式 */
+#batch-bar { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 60; background: #1f2937; color: #fff; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+#batch-bar span { flex: 1; font-size: 14px; }
+#batch-bar button { white-space: nowrap; padding: 7px 12px; font-size: 13px; }
+tr.rec.sel td { background: #eff6ff; }
+td.ck { width: 30px; text-align: center; }
+td.ck input { width: 18px; height: 18px; }
+@media (min-width: 640px) { #batch-bar { max-width: 720px; margin: 0 auto; left: 0; right: 0; } }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=79">
+<link rel="stylesheet" href="/static/style.css?v=82">
 </head>
 <body>
 
@@ -110,6 +110,30 @@
   </div>
 
   <!-- 底部导航 -->
+  <div id="batch-bar" hidden>
+    <span id="batch-n">已选 0 条</span>
+    <button id="b-all" class="secondary sm">全选</button>
+    <button id="b-set" class="primary sm">批量设置</button>
+    <button id="b-exit" class="secondary sm">退出</button>
+  </div>
+
+  <div id="b-modal" class="modal" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h2>批量修改</h2><button id="b-close" class="ghost">✕</button></div>
+      <div id="b-count" class="muted" style="margin-bottom:10px"></div>
+      <label>状态
+        <select id="b-status"><option value="">— 不变 —</option><option>已记录</option><option>处理中</option><option>待定</option><option>已解决</option></select>
+      </label>
+      <label class="b-admin" hidden>记录人
+        <select id="b-reporter"><option value="">— 不变 —</option></select>
+      </label>
+      <label class="b-admin" hidden>解决人
+        <select id="b-owner"><option value="">— 不变 —</option></select>
+      </label>
+      <div class="sheet-actions"><button id="b-apply" class="primary">应用到所选记录</button></div>
+    </div>
+  </div>
+
   <nav class="tabbar">
     <button class="tb active" data-page="records"><span class="ti">📋</span>记录</button>
     <button class="tb tb-add" data-page="quick"><span class="ti">✏️</span>记一笔</button>
@@ -214,6 +238,6 @@
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=81"></script>
+<script src="/static/app.js?v=82"></script>
 </body>
 </html>

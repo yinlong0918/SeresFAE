@@ -1,5 +1,7 @@
 const $ = s => document.querySelector(s);
 let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records", currentUser = null;
+let batchMode = false;
+const selectedIds = new Set();
 
 async function api(path, opts = {}) {
   const r = await fetch(path, {
@@ -672,9 +674,19 @@ async function loadChips() {
   const s = await r.json();
   const chips = [{ k: "", label: "全部", n: s.total }, { k: "已记录", n: s.by_status["已记录"] || 0 }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "待定", n: s.by_status["待定"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
   $("#stat-row").innerHTML = chips.map(c =>
-    `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("");
-  $("#stat-row").querySelectorAll(".chip").forEach(el =>
+    `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("") +
+    `<button class="chip" id="btn-batch">☑ 批量</button>`;
+  $("#stat-row").querySelectorAll(".chip[data-s]").forEach(el =>
     el.onclick = () => { filterStatus = el.dataset.s; loadChips(); loadRecords(); });
+  $("#btn-batch").onclick = () => toggleBatch();
+}
+
+function toggleBatch(on) {
+  batchMode = on === undefined ? !batchMode : on;
+  if (!batchMode) selectedIds.clear();
+  expandedId = null;
+  $("#batch-bar").hidden = !batchMode;
+  renderList();
 }
 
 async function loadRecords() {
@@ -730,7 +742,8 @@ function renderList() {
       : `<span class="badge ${statusCls(r.status)}">${esc(r.status)}</span>`;
     const [dPart, tPart] = (r.report_date || "").split(" ");
     const dateCell = dPart ? `<div>${esc(dPart.slice(5))}</div>${tPart ? `<div class="d-tm">${esc(tPart.slice(0, 5))}</div>` : ""}` : "—";
-    body += `<tr class="rec ${open ? "open" : ""}" data-id="${r.id}">
+    body += `<tr class="rec ${open ? "open" : ""} ${selectedIds.has(r.id) ? "sel" : ""}" data-id="${r.id}">
+      ${batchMode ? `<td class="ck"><input type="checkbox" ${selectedIds.has(r.id) ? "checked" : ""}></td>` : ""}
       <td class="c-date">${dateCell}</td>
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
@@ -738,7 +751,7 @@ function renderList() {
       <td>${esc(r.reporter) || "—"}</td>
       <td>${esc(r.owner) || "—"}</td>
     </tr>`;
-    if (open) body += `<tr class="detail-row"><td colspan="6">
+    if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 7 : 6}">
       <div class="detail">
         ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
@@ -747,7 +760,8 @@ function renderList() {
       <div class="meta"><a href="#" class="edit detail-copy" data-id="${r.id}">拷贝</a><a href="#" class="edit detail-edit" data-id="${r.id}">编辑</a><span></span></div>
     </td></tr>`;
   }
-  $("#list").innerHTML = `<table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  $("#list").innerHTML = `<table class="tbl"><thead><tr>${batchMode ? "<th></th>" : ""}${head}</tr></thead><tbody>${body}</tbody></table>`;
+  $("#batch-n").textContent = `已选 ${selectedIds.size} 条`;
   $("#list").querySelectorAll("th[data-k]").forEach(el =>
     el.onclick = () => {
       const k = el.dataset.k;
@@ -757,6 +771,12 @@ function renderList() {
   $("#list").querySelectorAll("tr.rec").forEach(el =>
     el.onclick = e => {
       if (e.target.closest(".edit,.status-sel")) return;
+      if (batchMode) {
+        const id = +el.dataset.id;
+        selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+        renderList();
+        return;
+      }
       expandedId = expandedId === +el.dataset.id ? null : +el.dataset.id;
       renderList();
     });
@@ -803,6 +823,44 @@ async function copyRecord(r) {
     ta.remove();
   }
 }
+
+$("#b-all").onclick = () => {
+  const all = records.length && records.every(r => selectedIds.has(r.id));
+  selectedIds.clear();
+  if (!all) records.forEach(r => selectedIds.add(r.id));
+  renderList();
+};
+$("#b-exit").onclick = () => toggleBatch(false);
+$("#b-close").onclick = () => { $("#b-modal").hidden = true; };
+$("#b-modal").onclick = e => { if (e.target === $("#b-modal")) $("#b-modal").hidden = true; };
+$("#b-set").onclick = async () => {
+  if (!selectedIds.size) { toast("先勾选记录", false); return; }
+  $("#b-count").textContent = `已选 ${selectedIds.size} 条，留空的项不修改`;
+  const isAdmin = currentUser?.role === "admin";
+  $("#b-modal").querySelectorAll(".b-admin").forEach(el => el.hidden = !isAdmin);
+  if (isAdmin) {
+    const r = await api("/api/auth/users");
+    const opts = (await r.json()).filter(u => u.approved && !u.disabled)
+      .map(u => `<option>${esc(u.nickname)}</option>`).join("");
+    $("#b-reporter").innerHTML = `<option value="">— 不变 —</option>` + opts;
+    $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
+  }
+  $("#b-status").value = "";
+  $("#b-modal").hidden = false;
+};
+$("#b-apply").onclick = async () => {
+  const body = { ids: [...selectedIds], status: $("#b-status").value,
+    reporter: $("#b-reporter").value, owner: $("#b-owner").value };
+  if (!body.status && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
+  $("#b-modal").hidden = true;
+  const r = await api("/api/records/batch", { method: "POST", body });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    toast(`已更新 ${d.ok} 条` + (d.denied ? `，${d.denied} 条无权跳过` : ""));
+    toggleBatch(false);
+    loadChips(); loadRecords();
+  } else toast(d.detail || "批量修改失败", false);
+};
 
 let deb;
 const queueSearch = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 150); };
