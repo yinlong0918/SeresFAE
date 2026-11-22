@@ -235,6 +235,8 @@ function setAuthStep(step, nickname, shown) {
   $("#f-pin").value = "";
   $("#f-pin").placeholder = step === "login" ? "输入你的PIN" : "设置一个PIN（4-8位数字）";
   $("#btn-auth").textContent = step === "login" ? "进入" : "设好PIN，进入";
+  $("#f-intro").hidden = step !== "register";
+  if (step === "register") $("#f-intro").value = "";
   $("#auth-msg").textContent = step === "login"
     ? "请输入PIN"
     : `「${shown || nickname}」${step === "activate" ? "首次使用" : "新加入"}，设个PIN以后用它登录`;
@@ -246,7 +248,7 @@ async function doAuth() {
   const nickname = selNick || shown, pin = $("#f-pin").value;
   if (!nickname) { $("#auth-msg").textContent = "先输入昵称"; return; }
   const ep = authStep === "login" ? "login" : authStep;   // activate | register
-  const r = await api("/api/auth/" + ep, { method: "POST", body: { nickname, pin } });
+  const r = await api("/api/auth/" + ep, { method: "POST", body: { nickname, pin, intro: $("#f-intro").value } });
   const d = await r.json().catch(() => ({}));
   if (r.ok && authStep === "register") {                                    // 注册成功 → 待审批
     authStep = "login";
@@ -364,7 +366,7 @@ async function loadMePage() {
   updatePendingBadge(pend.length);
   $("#pending-list").innerHTML = pend.length
     ? pend.map(x => `<div class="pend-row">
-        <span class="pend-name">${esc(x.nickname)}</span>
+        <span class="pend-name">${esc(x.nickname)}${x.intro ? `<span class="pend-intro">${esc(x.intro)}</span>` : ""}</span>
         <button class="primary sm adm-approve" data-id="${x.id}">同意</button>
         <button class="danger sm adm-reject" data-id="${x.id}">拒绝</button>
       </div>`).join("")
@@ -516,7 +518,8 @@ async function loadRecords() {
   renderList();
 }
 
-const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}</div>` : "";
+const row = (k, v, long) => v
+  ? `<div class="row${long && (v.length > 16 || v.includes("\n")) ? " row-block" : ""}"><span class="k">${k}</span>${esc(v)}</div>` : "";
 
 /* ---------- 表格 + 排序 ---------- */
 const COLS = [
@@ -572,7 +575,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
-        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
@@ -677,6 +680,31 @@ function previewQuick() {
     `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : p.status === "待定" ? "#6d28d9" : "#64748b"}">${p.status}</b></div>`;
 }
 $("#quick-text").oninput = previewQuick;
+
+/* 扫条码：拍照 → 本地解码 → 车号填进第一段（HTTP 不能开实时摄像头，走拍照解码） */
+$("#btn-scan").onclick = () => $("#scan-file").click();
+$("#scan-file").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  try {
+    if (typeof ZXing === "undefined") throw 0;
+    const res = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
+    const code = (res?.getText() || "").trim();
+    if (!code) throw 0;
+    const ta = $("#quick-text");
+    const lines = ta.value.split("\n");
+    lines[0] = code;
+    ta.value = lines.join("\n");
+    ta.dispatchEvent(new Event("input"));
+    toast(`已识别车号：${code}`);
+  } catch (_) {
+    toast("没识别到条码，请把条码拍清楚再试", false);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};
 
 $("#btn-quick-save").onclick = async () => {
   const p = parseQuick($("#quick-text").value);

@@ -26,6 +26,7 @@ class AuthIn(BaseModel):
     nickname: str
     pin: str = ""
     display_name: str = ""
+    intro: str = ""
 
 
 @app.get("/api/auth/users")
@@ -35,7 +36,7 @@ def auth_users():
 
 @app.post("/api/auth/register", status_code=202)
 def register(body: AuthIn):
-    user = auth.register(body.nickname, body.pin, body.display_name)
+    user = auth.register(body.nickname, body.pin, body.display_name, body.intro)
     return {"pending": True, "nickname": user["nickname"]}
 
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=56">
+<link rel="stylesheet" href="/static/style.css?v=57">
 </head>
 <body>
 
@@ -22,6 +22,7 @@
     <div class="auth-or">—— 新同事 ——</div>
     <input id="f-nickname" placeholder="输入你的昵称" enterkeyhint="go" autocomplete="off">
     <input id="f-pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="该昵称设过PIN，请输入" hidden>
+    <input id="f-intro" placeholder="你是哪位？请说明身份（部门/岗位/姓名）" hidden>
     <button id="btn-auth" class="primary block">进入</button>
     <div id="auth-msg" class="msg"></div>
   </div>
@@ -58,6 +59,8 @@
       <div class="ta-wrap">
         <textarea id="quick-text" rows="6" placeholder="车的编号&#10;现象&#10;潜在的原因&#10;解决方案&#10;目前的状态（可不填，默认已记录）"></textarea>
       </div>
+      <button id="btn-scan" class="secondary block">📷 扫条码填车号</button>
+      <input id="scan-file" type="file" accept="image/*" capture="environment" hidden>
       <button id="btn-voice" class="voice-hold" hidden>🎤 按住 说话</button>
       <div id="voice-tip" class="voice-tip">💡 也可以点输入框，用手机键盘上的 <b>话筒键</b> 直接说</div>
       <div id="quick-preview" class="quick-preview" hidden></div>
@@ -159,6 +162,7 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=64"></script>
+<script src="/static/vendor/zxing.min.js"></script>
+<script src="/static/app.js?v=65"></script>
 </body>
 </html>

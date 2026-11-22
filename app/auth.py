@@ -27,19 +27,22 @@ def _hash_pin(pin: str, salt: str) -> str:
     return dk.hex()
 
 
-def register(nickname: str, pin: str = "", display_name: str = "") -> dict:
+def register(nickname: str, pin: str = "", display_name: str = "", intro: str = "") -> dict:
     nickname = nickname.strip()
     if not nickname or len(nickname) > 32:
         raise HTTPException(400, "昵称必填且不超过32字")
     if not re.fullmatch(r"\d{4,8}", pin or ""):
         raise HTTPException(400, "PIN 需为 4-8 位数字")
+    intro = intro.strip()
+    if not intro:
+        raise HTTPException(400, "请简单说明你是谁（部门/岗位/姓名）")
     salt = secrets.token_hex(16)
     pin_hash = salt + ":" + _hash_pin(pin, salt)
     with db() as conn:
         try:
             cur = conn.execute(
-                "INSERT INTO users (nickname, pin_hash, display_name) VALUES (?,?,?)",
-                (nickname, pin_hash, display_name.strip()),
+                "INSERT INTO users (nickname, pin_hash, display_name, intro) VALUES (?,?,?,?)",
+                (nickname, pin_hash, display_name.strip(), intro),
             )
         except Exception:
             raise HTTPException(409, "该昵称已被注册")
@@ -217,7 +220,7 @@ def delete_user(user_id: int, actor_id: int) -> None:
 
 def pending_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT id, nickname, created_at FROM users WHERE approved=0 ORDER BY id").fetchall()
+        rows = conn.execute("SELECT id, nickname, intro, created_at FROM users WHERE approved=0 ORDER BY id").fetchall()
     return [dict(r) for r in rows]
 
 
