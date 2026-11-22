@@ -368,7 +368,14 @@ function renderList() {
 }
 
 let deb;
-$("#q").oninput = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 250); };
+const queueSearch = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 150); };
+{
+  const qEl = $("#q");
+  qEl.addEventListener("input", queueSearch);
+  qEl.addEventListener("keyup", e => { if (!e.isComposing) queueSearch(); });
+  qEl.addEventListener("compositionend", queueSearch);
+  qEl.addEventListener("change", queueSearch);
+}
 
 /* ---------- 快速记录 ---------- */
 function parseQuick(text) {
