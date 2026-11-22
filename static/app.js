@@ -294,8 +294,8 @@ const COLS = [
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
-  { k: "owner", label: "记录人" },
-  { k: "reporter", label: "提报人" },
+  { k: "owner", label: "解决人" },
+  { k: "reporter", label: "记录人" },
   { k: "report_date", label: "日期" },
 ];
 const STATUSES = ["已记录", "处理中", "已解决"];
@@ -336,7 +336,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
-        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("记录人", r.owner)}${row("期望解决人", r.expected_owner)}${row("提报人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
       <div class="meta"><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
     </td></tr>`;
@@ -552,8 +552,8 @@ async function loadStatsPage() {
     <div class="stat-card wide"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
-    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_owner, "#38bdf8")}</div>
-    <div class="stat-card"><h3>按提报人</h3>${bars(s.by_reporter, "#fbbf24")}</div>
+    <div class="stat-card"><h3>按解决人</h3>${bars(s.by_owner, "#38bdf8")}</div>
+    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24")}</div>
     <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6")}</div>`;
   $("#stats-body").querySelectorAll(".bar-row.link").forEach(el =>
     el.onclick = () => {

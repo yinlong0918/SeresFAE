@@ -266,7 +266,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
 
 
 FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
-                "owner": "记录人", "expected_owner": "期望解决人", "status": "状态", "remark": "备注",
+                "owner": "解决人", "expected_owner": "期望解决人", "status": "状态", "remark": "备注",
                 "report_date": "日期"}
 
 
