@@ -770,55 +770,66 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 }
 if (SR) {
   const btn = $("#btn-voice");
-  let rec = null, wantListening = false;
+  const ta = $("#quick-text");
+  let wantListening = false, rec = null, voiceToken = 0;
+  let baseText = "", sessionFinal = "";   // baseText=开听前缀，sessionFinal=本轮已落定文本
   const setUI = on => {
     btn.classList.toggle("rec", on);
     btn.textContent = on ? "🔴 语音输入中…再按一下结束" : "🎤 语音输入";
   };
+  const stop = tip => {
+    wantListening = false;
+    ++voiceToken;
+    const r = rec; rec = null;
+    if (r) try { r.stop(); } catch (_) {}
+    setUI(false);
+    if (tip) $("#voice-tip").textContent = tip;
+  };
   const start = () => {
-    const ta = $("#quick-text");
-    let startText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
+    const token = ++voiceToken;
     rec = new SR();
-    rec.lang = "zh-CN"; rec.continuous = true; rec.interimResults = true;
+    wantListening = true;
+    setUI(true);
+    rec.lang = "zh-CN";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
     rec.onresult = ev => {
-      let finals = "", interim = "";
-      for (const x of ev.results) (x.isFinal ? finals += x[0].transcript : interim += x[0].transcript);
-      ta.value = startText + finals.trim() + (interim ? " " + interim.trim() : "");
+      if (!wantListening || rec !== ev.target || token !== voiceToken) return;
+      let final = "", interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) final += t; else interim += t;
+      }
+      if (final) sessionFinal += final;
+      ta.value = baseText + sessionFinal.trim() + (interim ? " " + interim.trim() : "");
       ta.dispatchEvent(new Event("input"));
     };
-    let silentEnds = 0;
-    const keepAlive = () => {
-      if (wantListening) {
-        startText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";   // 已写进框的算已提交，新一轮只接新内容
-        try { rec.start(); return; } catch (_) {}
-      }
-      setUI(false);
+    rec.onerror = ev => {
+      if (rec !== ev.target) return;
+      if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(ev.error))
+        stop("⚠️ 语音识别失败：" + ev.error);
     };
     rec.onend = () => {
-      // 秒断（根本没开始听）连续发生说明是环境被拒，不再重启
-      if (wantListening && ++silentEnds > 3) { wantListening = false; setUI(false); $("#voice-tip").textContent = "⚠️ 语音服务连不上（需要能访问苹果的语音识别服务器）"; return; }
-      keepAlive();
-    };
-    rec.onerror = ev => {
-      const code = ev?.error || "";
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        wantListening = false;
-        setUI(false);
-        $("#voice-tip").textContent = "⚠️ 麦克风/语音识别权限被拒：设置 → Safari → 麦克风与语音识别里打开";
-        return;
+      if (!wantListening || token !== voiceToken) { rec = null; return; }
+      // 停顿会结束本轮（手机端尤其明显）；iOS 上旧对象无法重启，换新实例继续听
+      baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
+      sessionFinal = "";
+      try { rec.start(); }
+      catch (_) {
+        setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
       }
-      if (code === "network") { $("#voice-tip").textContent = "⚠️ 语音服务网络不通"; }
-      keepAlive();
     };
-    try { rec.start(); wantListening = true; setUI(true); }
-    catch (e) { $("#voice-tip").textContent = "⚠️ 无法启动语音识别：" + (e.message || e); }
+    try { rec.start(); }
+    catch (e) { stop("⚠️ 语音识别启动失败：" + (e.message || e)); }
   };
   btn.onclick = () => {
-    if (wantListening) {
-      wantListening = false;
-      try { rec.stop(); } catch (_) {}
-      setUI(false);
-    } else start();
+    if (wantListening) stop();
+    else {
+      baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
+      sessionFinal = "";
+      start();
+    }
   };
 }
 
