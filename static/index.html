@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=57">
+<link rel="stylesheet" href="/static/style.css?v=58">
 </head>
 <body>
 
@@ -127,7 +127,12 @@
       <button id="m-del" class="danger" hidden>删除</button>
       <button id="m-save" class="primary">保存</button>
     </div>
-    <label>车编号<input id="r-vehicle" placeholder="如 174080" enterkeyhint="next"></label>
+    <label>车编号
+      <div class="pickrow">
+        <input id="r-vehicle" placeholder="如 174080" enterkeyhint="next">
+        <button id="r-scan" type="button" class="scan-btn" title="扫条码">📷</button>
+      </div>
+    </label>
     <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
     <div id="sim-list" class="sim-list" hidden></div>
@@ -162,7 +167,15 @@
   </div>
 </div>
 
+<!-- 实时扫码取景层 -->
+<div id="scan-overlay" class="scan-ov" hidden>
+  <video id="scan-video" playsinline muted></video>
+  <div class="scan-frame"></div>
+  <div class="scan-hint">对准条码/二维码，识别后自动填入</div>
+  <button id="scan-cancel" class="ghost">取消</button>
+</div>
+
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=65"></script>
+<script src="/static/app.js?v=66"></script>
 </body>
 </html>

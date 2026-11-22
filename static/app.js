@@ -681,30 +681,64 @@ function previewQuick() {
 }
 $("#quick-text").oninput = previewQuick;
 
-/* 扫条码：拍照 → 本地解码 → 车号填进第一段（HTTP 不能开实时摄像头，走拍照解码） */
-$("#btn-scan").onclick = () => $("#scan-file").click();
+/* 扫条码：优先实时取景识别（需HTTPS），相机不可用回退拍照解码 */
+let scanReader = null, scanCb = null;
+async function openScanner(onCode) {
+  scanCb = onCode;
+  const ov = $("#scan-overlay"), video = $("#scan-video");
+  try {
+    if (typeof ZXing === "undefined" || !navigator.mediaDevices?.getUserMedia) throw 0;
+    scanReader = new ZXing.BrowserMultiFormatReader();
+    const devices = await scanReader.listVideoInputDevices();
+    if (!devices.length) throw 0;
+    const back = devices.find(d => /back|rear|environment|wide|后/i.test(d.label)) || devices[devices.length - 1];
+    ov.hidden = false;
+    const res = await scanReader.decodeOnceFromVideoDevice(back.deviceId, video);
+    closeScanner();
+    const code = (res?.getText() || "").trim();
+    if (code) scanCb && scanCb(code); else toast("没识别到条码", false);
+  } catch (e) {
+    closeScanner();
+    if (scanCb) $("#scan-file").click();      // 回退：拍照解码
+  }
+}
+function closeScanner() {
+  try { scanReader?.reset(); } catch (_) {}
+  scanReader = null;
+  $("#scan-overlay").hidden = true;
+}
+$("#scan-cancel").onclick = () => { scanCb = null; closeScanner(); };
 $("#scan-file").onchange = async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
   const url = URL.createObjectURL(f);
   try {
-    if (typeof ZXing === "undefined") throw 0;
     const res = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
     const code = (res?.getText() || "").trim();
     if (!code) throw 0;
-    const ta = $("#quick-text");
-    const lines = ta.value.split("\n");
-    lines[0] = code;
-    ta.value = lines.join("\n");
-    ta.dispatchEvent(new Event("input"));
-    toast(`已识别车号：${code}`);
+    scanCb && scanCb(code);
   } catch (_) {
     toast("没识别到条码，请把条码拍清楚再试", false);
   } finally {
     URL.revokeObjectURL(url);
+    scanCb = null;
   }
 };
+$("#btn-scan").onclick = () => openScanner(code => {
+  const ta = $("#quick-text");
+  const lines = ta.value.split("\n");
+  lines[0] = code;
+  ta.value = lines.join("\n");
+  ta.dispatchEvent(new Event("input"));
+  toast(`已识别车号：${code}`);
+});
+$("#r-scan").onclick = () => openScanner(code => {
+  const inp = $("#r-vehicle");
+  inp.value = code;
+  inp.dispatchEvent(new Event("input"));
+  toast(`已识别车号：${code}`);
+});
 
 $("#btn-quick-save").onclick = async () => {
   const p = parseQuick($("#quick-text").value);
@@ -930,6 +964,7 @@ function openModal(r) {
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
   ["#r-vehicle", "#r-symptom", "#r-date", "#r-status"]
     .forEach(s => $(s).disabled = !repOk);
+  $("#r-scan").disabled = !repOk;
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
   const ownerLock = !!r && !adm;
   $("#r-owner").disabled = ownerLock;
