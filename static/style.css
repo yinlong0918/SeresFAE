@@ -283,3 +283,6 @@ td.ck input { width: 18px; height: 18px; }
 .tbl tr.rec.sel td, .tbl tr.rec.sel td:nth-child(even) { background: #dbeafe; }
 .tbl tr.rec.open td, .tbl tr.rec.open td:nth-child(even) { background: #eff6ff; }
 #chg-vno { flex: .7; }
+.ffield { padding: 0 12px 4px; }
+.ff-chip { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+.ff-chip b { cursor: pointer; font-weight: 700; }

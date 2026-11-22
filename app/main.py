@@ -168,7 +168,8 @@ FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, st
 
 
 @app.get("/api/records")
-def list_records(q: str = "", status: str = "", user=Depends(auth.current_user)):
+def list_records(q: str = "", status: str = "", owner: str = "", reporter: str = "",
+                 vno: str = "", user=Depends(auth.current_user)):
     sql, args = f"SELECT {FIELDS} FROM records", []
     where = []
     if q:
@@ -181,6 +182,15 @@ def list_records(q: str = "", status: str = "", user=Depends(auth.current_user))
     if status:
         where.append("status=?")
         args.append(status)
+    if owner:
+        where.append("owner=?")
+        args.append(owner)
+    if reporter:
+        where.append("reporter=?")
+        args.append(reporter)
+    if vno:
+        where.append("vehicle_no=?")
+        args.append(vno)
     if where:
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY report_date DESC, id DESC"

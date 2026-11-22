@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records", currentUser = null;
-let batchMode = false;
+let batchMode = false, fieldFilter = null;
 const selectedIds = new Set();
 
 async function api(path, opts = {}) {
@@ -694,7 +694,9 @@ function toggleBatch(on) {
 }
 
 async function loadRecords() {
-  const r = await api(`/api/records?q=${encodeURIComponent($("#q").value)}&status=${encodeURIComponent(filterStatus)}`);
+  const qs = new URLSearchParams({ q: $("#q").value, status: filterStatus });
+  if (fieldFilter) qs.set(fieldFilter.k, fieldFilter.v);
+  const r = await api("/api/records?" + qs);
   records = await r.json();
   renderList();
 }
@@ -736,6 +738,11 @@ function sortRecords(list) {
 
 function renderList() {
   $("#empty").hidden = records.length > 0;
+  const ff = $("#ffield");
+  if (fieldFilter) {
+    ff.innerHTML = `<span class="ff-chip">${esc(fieldFilter.label)}＝${esc(fieldFilter.v)} <b id="ff-x">✕</b></span>`;
+    $("#ff-x").onclick = () => { fieldFilter = null; loadRecords(); };
+  } else ff.innerHTML = "";
   const head = COLS.map(c =>
     `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
   let body = "";
@@ -1130,11 +1137,11 @@ if (SR) {
 }
 
 /* ---------- 统计页 ---------- */
-function bars(items, color) {
+function bars(items, color, field) {
   const max = Math.max(...items.map(i => i.count), 1);
   return items.map(i => {
     const kw = i.kw || (i.label && !/未定|未署名/.test(i.label) ? i.label : "");
-    return `<div class="bar-row ${kw ? "link" : ""}" ${kw ? `data-kw="${esc(kw)}"` : ""}><span class="bl">${esc(i.label)}</span>
+    return `<div class="bar-row ${kw ? "link" : ""}" ${kw ? `data-kw="${esc(kw)}"` : ""} ${field ? `data-f="${field}"` : ""}><span class="bl">${esc(i.label)}</span>
      <span class="bt"><span class="bf" style="width:${(i.count / max * 100).toFixed(0)}%;${color ? "background:" + color : ""}"></span></span>
      <span class="bc">${i.count}</span></div>`;
   }).join("");
@@ -1190,12 +1197,20 @@ async function loadStatsPage() {
     <div class="stat-card wide"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
-    <div class="stat-card"><h3>按解决人</h3>${bars(s.by_owner, "#38bdf8")}</div>
-    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24")}</div>
-    <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6")}</div>`;
+    <div class="stat-card"><h3>按解决人</h3>${bars(s.by_owner, "#38bdf8", "owner")}</div>
+    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24", "reporter")}</div>
+    <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6", "vno")}</div>`;
+  const FF_LABEL = { owner: "解决人", reporter: "记录人", vno: "车编号" };
   $("#stats-body").querySelectorAll(".bar-row.link").forEach(el =>
     el.onclick = () => {
-      $("#q").value = el.dataset.kw;
+      const f = el.dataset.f;
+      if (f) {
+        fieldFilter = { k: f, label: FF_LABEL[f], v: el.dataset.kw };
+        $("#q").value = "";
+      } else {
+        fieldFilter = null;
+        $("#q").value = el.dataset.kw;
+      }
       filterStatus = "";
       showPage("records");
       loadChips(); loadRecords();
