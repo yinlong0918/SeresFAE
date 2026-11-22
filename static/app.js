@@ -207,7 +207,8 @@ async function deviceLogin(nickname) {
 
 async function loadUserChips() {
   const r = await api("/api/auth/users");
-  const users = await r.json();
+  const known = _devStore();
+  const users = (await r.json()).filter(u => !(u.approved && known[u.nickname]));
   $("#user-chips").innerHTML = users.map(u =>
     `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
