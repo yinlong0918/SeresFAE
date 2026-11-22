@@ -127,6 +127,60 @@ async function refreshCurrentPage() {
 }
 $("#btn-refresh").onclick = async () => { $("#btn-refresh").classList.add("spin"); await refreshCurrentPage(); $("#btn-refresh").classList.remove("spin"); };
 
+/* ---------- 导出：Excel（记录）/ PDF（统计），库按需加载 ---------- */
+const loadJs = src => new Promise((res, rej) => {
+  const s = document.createElement("script");
+  s.src = src; s.onload = res; s.onerror = () => rej(new Error(src));
+  document.head.appendChild(s);
+});
+
+$("#btn-xlsx").onclick = async () => {
+  if (!records.length) { toast("没有记录可导出", false); return; }
+  try {
+    await loadJs("/static/vendor/xlsx.full.min.js");
+    const rows = sortRecords(records).map(r => ({
+      "日期": r.report_date || "", "车编号": r.vehicle_no || "",
+      "现象": r.symptom || "", "原因": r.cause || "", "措施": r.action || "",
+      "状态": r.status || "", "记录人": r.reporter || "", "解决人": r.owner || "",
+      "备注": r.remark || "",
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
+    XLSX.writeFile(wb, `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast("已导出 Excel");
+  } catch (e) { toast("导出失败", false); }
+};
+
+$("#btn-pdf").onclick = async () => {
+  const el = $("#stats-body");
+  if (!el || !el.innerHTML.trim()) { toast("统计页还没加载", false); return; }
+  toast("正在生成PDF…");
+  try {
+    await loadJs("/static/vendor/html2canvas.min.js");
+    await loadJs("/static/vendor/jspdf.umd.min.js");
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#f3f4f6" });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("p", "mm", "a4");
+    const margin = 8, pageW = 210, pageH = 297;
+    const imgW = pageW - margin * 2;
+    const pagePx = Math.floor(canvas.width * (pageH - margin * 2) / imgW);
+    let y = 0, first = true;
+    while (y < canvas.height) {
+      const h = Math.min(pagePx, canvas.height - y);
+      const c = document.createElement("canvas");
+      c.width = canvas.width; c.height = h;
+      c.getContext("2d").drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+      if (!first) pdf.addPage(); else first = false;
+      pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h * imgW / canvas.width);
+      y += h;
+    }
+    pdf.save(`现场支持统计_${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast("已导出 PDF");
+  } catch (e) { toast("导出失败", false); }
+};
+
 let pullStartY = 0, pullDy = 0, pullActive = false;
 const PTR_MIN = 72;
 function pullBlocked() {

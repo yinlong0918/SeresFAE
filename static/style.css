@@ -34,8 +34,10 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 
 .page { padding-bottom: 80px; }
 
-.search-row { padding: 10px 12px 4px; }
-.search-row input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #fff; }
+.search-row { padding: 10px 12px 4px; display: flex; gap: 8px; align-items: center; }
+.search-row input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #fff; }
+.search-row .ghost { white-space: nowrap; }
+.exp-row { padding: 10px 12px 0; display: flex; justify-content: flex-end; }
 
 .stat-row { display: flex; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
 .chip { padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid #d1d5db; font-size: 14px; color: #374151; }
@@ -167,7 +169,7 @@ label > select.member-pick { width: 100%; box-sizing: border-box; font-size: 14p
 .detail .k { color: #9ca3af; display: inline-block; min-width: 4.5em; }
 .detail .row-block .k { display: block; margin-bottom: 2px; }
 .meta { margin-top: 8px; font-size: 12px; color: #9ca3af; display: flex; justify-content: space-between; gap: 16px; }
-.meta .edit { color: #2563eb; text-decoration: none; }
+.meta .edit { color: #2563eb; text-decoration: none; border: 1px solid #2563eb; border-radius: 6px; padding: 3px 10px; font-size: 13px; display: inline-flex; align-items: center; }
 .empty { text-align: center; color: #9ca3af; padding: 40px; }
 
 /* 快速记录 */

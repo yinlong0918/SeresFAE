@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=72">
+<link rel="stylesheet" href="/static/style.css?v=73">
 </head>
 <body>
 
@@ -46,6 +46,7 @@
   <div id="page-records" class="page">
     <div class="search-row">
       <input id="q" placeholder="搜索车编号 / 现象 / 解决人…">
+      <button id="btn-xlsx" class="ghost sm" title="导出当前列表为 Excel">导出</button>
     </div>
     <div class="stat-row" id="stat-row"></div>
     <div id="list" class="tbl-wrap"></div>
@@ -73,6 +74,7 @@
 
   <!-- 页3：统计 -->
   <div id="page-stats" class="page" hidden>
+    <div class="exp-row"><button id="btn-pdf" class="secondary sm">📄 导出PDF</button></div>
     <div id="stats-body" class="stats-body"></div>
   </div>
 
@@ -176,6 +178,6 @@
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=72"></script>
+<script src="/static/app.js?v=73"></script>
 </body>
 </html>
