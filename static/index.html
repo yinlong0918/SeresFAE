@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=93">
+<link rel="stylesheet" href="/static/style.css?v=94">
 </head>
 <body>
 
@@ -240,6 +240,7 @@
 </div>
 
 <div id="scan-overlay" class="scan-ov" hidden>
+  <div id="scan-quagga"></div>
   <video id="scan-video" playsinline muted></video>
   <div class="scan-frame"></div>
   <div class="scan-hint">整条条码放入框内，长条码拿远一点</div>
@@ -249,7 +250,8 @@
   </div>
 </div>
 
+<script src="/static/vendor/quagga.min.js"></script>
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=93"></script>
+<script src="/static/app.js?v=94"></script>
 </body>
 </html>

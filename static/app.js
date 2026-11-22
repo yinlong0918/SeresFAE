@@ -982,11 +982,37 @@ $("#quick-text").oninput = previewQuick;
 
 /* 扫条码：优先实时取景识别（需HTTPS），相机不可用回退拍照解码 */
 let scanReader = null, scanCb = null;
+const ONED_READERS = ["code_128_reader", "code_39_reader", "code_93_reader", "i2of5_reader",
+  "ean_reader", "ean_8_reader", "upc_reader", "codabar_reader"];
 async function openScanner(onCode) {
   scanCb = onCode;
   const ov = $("#scan-overlay"), video = $("#scan-video");
   try {
-    if (typeof ZXing === "undefined" || !navigator.mediaDevices?.getUserMedia) throw 0;
+    if (!navigator.mediaDevices?.getUserMedia) throw 0;
+    if (typeof Quagga !== "undefined") {           // Quagga 解一维码更强
+      ov.hidden = false;
+      video.style.display = "none";
+      await new Promise((resolve, reject) => Quagga.init({
+        inputStream: {
+          type: "LiveStream", target: $("#scan-quagga"),
+          constraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }
+        },
+        decoder: { readers: ONED_READERS },
+        locator: { patchSize: "medium", halfSample: true },
+        locate: true, numOfWorkers: 0, frequency: 10,
+      }, err => err ? reject(err) : resolve()));
+      scanReader = "quagga";
+      Quagga.onDetected(d => {
+        const code = (d?.codeResult?.code || "").trim();
+        if (!code || !scanCb) return;
+        const cb = scanCb;
+        closeScanner();
+        cb(code);
+      });
+      Quagga.start();
+      return;
+    }
+    if (typeof ZXing === "undefined") throw 0;
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
     hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
@@ -997,6 +1023,7 @@ async function openScanner(onCode) {
     ]);
     scanReader = new ZXing.BrowserMultiFormatReader(hints, 150);
     ov.hidden = false;
+    video.style.display = "";
     const res = await scanReader.decodeOnceFromConstraints({
       audio: false,
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }
@@ -1012,8 +1039,15 @@ async function openScanner(onCode) {
   }
 }
 function closeScanner() {
-  try { scanReader?.reset(); } catch (_) {}
+  if (scanReader === "quagga") {
+    try { Quagga.offDetected(); Quagga.stop(); } catch (_) {}
+  } else {
+    try { scanReader?.reset(); } catch (_) {}
+  }
   scanReader = null;
+  const q = $("#scan-quagga");
+  if (q) q.innerHTML = "";
+  $("#scan-video").style.display = "";
   $("#scan-overlay").hidden = true;
 }
 $("#scan-cancel").onclick = () => { scanCb = null; closeScanner(); };
@@ -1024,10 +1058,19 @@ $("#scan-file").onchange = async e => {
   if (!f) return;
   const url = URL.createObjectURL(f);
   try {
-    const hints = new Map();
-    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-    const res = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(url);
-    const code = (res?.getText() || "").trim();
+    let code = "";
+    if (typeof Quagga !== "undefined") {
+      code = await new Promise(res => Quagga.decodeSingle({
+        src: url, numOfWorkers: 0, locate: true,
+        decoder: { readers: ONED_READERS }
+      }, r => res((r?.codeResult?.code || "").trim()))).catch(() => "");
+    }
+    if (!code) {
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      const res = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(url);
+      code = (res?.getText() || "").trim();
+    }
     if (!code) throw 0;
     scanCb && scanCb(code);
   } catch (_) {
