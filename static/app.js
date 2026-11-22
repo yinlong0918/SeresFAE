@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let records = [], filterStatus = "", editingId = null, expandedId = null;
+let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records";
 
 async function api(path, opts = {}) {
   const r = await fetch(path, {
@@ -10,8 +10,21 @@ async function api(path, opts = {}) {
   if (r.status === 401 && path !== "/api/me") { showAuth(); throw new Error("unauthorized"); }
   return r;
 }
+const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/* ---------- auth ---------- */
+/* ---------- 页面切换 ---------- */
+const TITLES = { records: "现场支持记录", quick: "记一笔", stats: "统计分析" };
+function showPage(p) {
+  curPage = p;
+  document.querySelectorAll(".page").forEach(el => el.hidden = true);
+  $("#page-" + p).hidden = false;
+  document.querySelectorAll(".tb").forEach(el => el.classList.toggle("active", el.dataset.page === p));
+  $("#page-title").textContent = TITLES[p];
+  if (p === "stats") loadStatsPage();
+}
+document.querySelectorAll(".tb").forEach(el => el.onclick = () => showPage(el.dataset.page));
+
+/* ---------- 登录/注册 ---------- */
 let mode = "login";
 function setMode(m) {
   mode = m;
@@ -32,65 +45,62 @@ $("#btn-auth").onclick = async () => {
   enterMain(d);
 };
 
-function showAuth() {
-  $("#main-view").hidden = true;
-  $("#auth-view").hidden = false;
-}
+function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; }
 
 async function enterMain(user) {
   $("#auth-view").hidden = true;
   $("#main-view").hidden = false;
-  $("#me").textContent = (user.display_name || user.nickname);
-  await Promise.all([loadStats(), loadRecords()]);
+  $("#me").textContent = user.display_name || user.nickname;
+  await Promise.all([loadChips(), loadRecords()]);
 }
 
 $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 
-/* ---------- data ---------- */
-async function loadStats() {
+/* ---------- 记录页 ---------- */
+async function loadChips() {
   const r = await api("/api/stats");
   const s = await r.json();
-  const chips = [{ k: "", label: "全部", n: s.total }];
-  for (const k of ["处理中", "已解决"]) chips.push({ k, label: k, n: s.by_status[k] || 0 });
+  const chips = [{ k: "", label: "全部", n: s.total }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
   $("#stat-row").innerHTML = chips.map(c =>
-    `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label}<span class="n">${c.n}</span></button>`).join("");
+    `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("");
   $("#stat-row").querySelectorAll(".chip").forEach(el =>
-    el.onclick = () => { filterStatus = el.dataset.s; loadStats(); loadRecords(); });
+    el.onclick = () => { filterStatus = el.dataset.s; loadChips(); loadRecords(); });
 }
 
 async function loadRecords() {
   const r = await api(`/api/records?q=${encodeURIComponent($("#q").value)}&status=${encodeURIComponent(filterStatus)}`);
   records = await r.json();
-  render();
+  renderList();
 }
 
-const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const row = (k, v) => v ? `<div class="row"><span class="k">${k}</span>${esc(v)}</div>` : "";
 
-function render() {
+function renderList() {
   $("#empty").hidden = records.length > 0;
-  $("#list").innerHTML = records.map(r => {
+  let html = "", lastDate = " ";
+  for (const r of records) {
+    const d = r.report_date || "未填日期";
+    if (d !== lastDate) { html += `<div class="date-head">${esc(d)}</div>`; lastDate = d; }
     const open = expandedId === r.id;
-    return `<div class="card" data-id="${r.id}">
+    html += `<div class="card" data-id="${r.id}">
       <div class="card-head">
         <span class="vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "无车编号"}</span>
         <span class="badge ${r.status === "已解决" ? "ok" : "wip"}">${esc(r.status)}</span>
       </div>
       <div class="sym">${esc(r.symptom)}</div>
-      ${open ? `<div class="detail">
-        ${row("原因", r.cause)}${row("措施", r.action)}${row("责任人", r.owner)}${row("备注", r.remark)}
-      </div>` : ""}
+      ${open ? `<div class="detail">${row("原因", r.cause)}${row("措施", r.action)}${row("责任人", r.owner)}${row("备注", r.remark)}</div>` : ""}
       <div class="meta">
-        <span>${esc(r.reporter) || ""} ${esc(r.report_date) || ""}</span>
+        <span>${esc(r.reporter) || ""}${open && r.report_date ? " · " + esc(r.report_date) : ""}</span>
         ${open ? `<a href="#" class="edit" data-id="${r.id}">编辑 ›</a>` : ""}
       </div>
     </div>`;
-  }).join("");
+  }
+  $("#list").innerHTML = html;
   $("#list").querySelectorAll(".card").forEach(el =>
     el.onclick = e => {
       if (e.target.classList.contains("edit")) return;
       expandedId = expandedId === +el.dataset.id ? null : +el.dataset.id;
-      render();
+      renderList();
     });
   $("#list").querySelectorAll(".edit").forEach(el =>
     el.onclick = e => { e.preventDefault(); openModal(records.find(x => x.id === +el.dataset.id)); });
@@ -99,7 +109,103 @@ function render() {
 let deb;
 $("#q").oninput = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 250); };
 
-/* ---------- modal ---------- */
+/* ---------- 快速记录 ---------- */
+function parseQuick(text) {
+  let t = text.trim();
+  const nums = t.match(/\d{5,7}/g) || [];
+  const vehicle = nums[0] || "";
+  for (const n of nums) t = t.replace(n, " ");
+  const neg = /无法解决|未解决|解决不了|待排查|待确认/.test(t);
+  const solved = !neg && /已解决|已修复|修复|解决了|解决|恢复正常|恢复|正常|OK|已过标定|过标定/i.test(t);
+  const symptom = t.replace(/已解决|已修复/g, "").replace(/\s+/g, " ").trim();
+  return { vehicle_no: vehicle, symptom, status: solved ? "已解决" : "处理中",
+           remark: nums.length > 1 ? "同批车号: " + nums.slice(1).join("、") : "" };
+}
+
+function previewQuick() {
+  const text = $("#quick-text").value;
+  const has = !!text.trim();
+  $("#btn-quick-save").disabled = !has;
+  if (!has) { $("#quick-preview").hidden = true; return; }
+  const p = parseQuick(text);
+  $("#quick-preview").hidden = false;
+  $("#quick-preview").innerHTML =
+    `<div class="pr"><span class="pk">车编号</span>${esc(p.vehicle_no) || '<span style="color:#9ca3af">无</span>'}</div>` +
+    `<div class="pr"><span class="pk">现象</span>${esc(p.symptom)}</div>` +
+    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : "#b45309"}">${p.status}</b></div>`;
+}
+$("#quick-text").oninput = previewQuick;
+
+$("#btn-quick-save").onclick = async () => {
+  const p = parseQuick($("#quick-text").value);
+  if (!p.symptom) p.symptom = $("#quick-text").value.trim();
+  const r = await api("/api/records", { method: "POST", body: { ...p, report_date: new Date().toISOString().slice(0, 10) } });
+  if (!r.ok) { $("#quick-msg").textContent = "保存失败"; return; }
+  $("#quick-text").value = "";
+  previewQuick();
+  $("#quick-msg").textContent = "✓ 已保存，继续记下一条";
+  setTimeout(() => $("#quick-msg").textContent = "", 2500);
+  loadChips();
+};
+
+$("#btn-add-full").onclick = () => openModal(null);
+
+/* 语音输入（支持 SpeechRecognition 的环境显示麦克风按钮） */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const btn = $("#btn-voice");
+  btn.hidden = false;
+  let rec = null, listening = false;
+  btn.onclick = () => {
+    if (listening) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = "zh-CN"; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => {
+      let s = "";
+      for (const x of e.results) s += x[0].transcript;
+      if (e.results[e.results.length - 1].isFinal) {
+        const ta = $("#quick-text");
+        ta.value = (ta.value ? ta.value.replace(/\n?$/, "\n") : "") + s.trim();
+        previewQuick();
+      }
+    };
+    rec.onend = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤"; };
+    rec.onerror = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤"; };
+    rec.start();
+    listening = true; btn.classList.add("rec"); btn.textContent = "⏹";
+  };
+}
+
+/* ---------- 统计页 ---------- */
+function bars(items, color) {
+  const max = Math.max(...items.map(i => i.count), 1);
+  return items.map(i =>
+    `<div class="bar-row"><span class="bl">${esc(i.label)}</span>
+     <span class="bt"><span class="bf" style="width:${(i.count / max * 100).toFixed(0)}%;${color ? "background:" + color : ""}"></span></span>
+     <span class="bc">${i.count}</span></div>`).join("");
+}
+
+async function loadStatsPage() {
+  const r = await api("/api/stats");
+  const s = await r.json();
+  const ok = s.by_status["已解决"] || 0, wip = s.by_status["处理中"] || 0;
+  const rate = s.total ? Math.round(ok / s.total * 100) : 0;
+  $("#stats-body").innerHTML = `
+    <div class="stat-card"><h3>总览</h3>
+      <div class="big-nums">
+        <div class="bn"><div class="num">${s.total}</div><div class="lb">总记录</div></div>
+        <div class="bn"><div class="num ok">${ok}</div><div class="lb">已解决</div></div>
+        <div class="bn"><div class="num wip">${wip}</div><div class="lb">处理中</div></div>
+        <div class="bn"><div class="num">${rate}%</div><div class="lb">解决率</div></div>
+      </div>
+    </div>
+    <div class="stat-card"><h3>故障类型分布</h3>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
+    <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
+    <div class="stat-card"><h3>按日期</h3>${bars(s.by_date.map(d => ({ label: d.date.slice(5), count: d.count })), "#a78bfa")}</div>
+    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24")}</div>`;
+}
+
+/* ---------- 编辑弹层 ---------- */
 function openModal(r) {
   editingId = r ? r.id : null;
   $("#m-title").textContent = r ? "编辑记录" : "新增记录";
@@ -114,7 +220,6 @@ function openModal(r) {
   $("#r-date").value = r?.report_date || new Date().toISOString().slice(0, 10);
   $("#modal").hidden = false;
 }
-$("#btn-add").onclick = () => openModal(null);
 $("#m-close").onclick = () => $("#modal").hidden = true;
 $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = true; };
 
@@ -130,14 +235,14 @@ $("#m-save").onclick = async () => {
     : await api("/api/records", { method: "POST", body });
   if (!r.ok) { alert("保存失败"); return; }
   $("#modal").hidden = true;
-  await Promise.all([loadStats(), loadRecords()]);
+  await Promise.all([loadChips(), loadRecords()]);
 };
 
 $("#m-del").onclick = async () => {
   if (!confirm("确定删除这条记录？")) return;
   await api(`/api/records/${editingId}`, { method: "DELETE" });
   $("#modal").hidden = true;
-  await Promise.all([loadStats(), loadRecords()]);
+  await Promise.all([loadChips(), loadRecords()]);
 };
 
 /* ---------- init ---------- */

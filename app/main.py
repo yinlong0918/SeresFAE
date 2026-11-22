@@ -88,12 +88,59 @@ def list_records(q: str = "", status: str = "", user=Depends(auth.current_user))
     return [dict(r) for r in rows]
 
 
+CATS = {
+    "不投图/无图": ["不投图", "不出图", "无图", "无调试光", "投图不亮", "投影不亮"],
+    "掉频/降频文件": ["掉频", "降频"],
+    "重影": ["重影"],
+    "遮挡": ["遮挡"],
+    "偏暗/亮度低": ["太暗", "过暗", "偏暗", "亮度低"],
+    "歪针": ["歪针"],
+    "陶瓷件碎裂": ["陶瓷"],
+    "图幅/方向异常": ["图幅偏移", "投图过大", "反向", "翻转", "反转", "偏转"],
+    "连接器问题": ["连接器"],
+    "摆幅异常": ["摆幅"],
+    "颜色异常": ["偏红", "偏黄", "偏蓝", "发紫", "颜色不一致", "偏蓝绿"],
+    "标定/识别问题": ["标定不过", "识别失败", "识别异常", "棋盘格识别", "光斑识别"],
+    "进水": ["进水"],
+}
+ACTS = {
+    "换扫描器": ["换扫描器", "更换扫描器", "换右扫描器", "换左侧扫描器", "换右侧扫描器"],
+    "换主机": ["换主机", "更换主机"],
+    "换主控": ["换主控", "更换主控"],
+    "换连接器": ["换连接器", "更换连接器"],
+    "换陶瓷件": ["陶瓷"],
+    "删降频/掉频文件": ["掉频", "降频"],
+    "五步调节/标定": ["五步", "标定"],
+    "升级/回退版本": ["升级", "刷回", "回退", "版本"],
+    "诊断仪/调参": ["诊断仪", "调参", "调色", "上位机"],
+    "重装/结构改进": ["重新安装", "结构改进", "支架", "垫高"],
+}
+
+
+def _count_kw(rows, text_fields, rules):
+    counts = {k: 0 for k in rules}
+    for r in rows:
+        text = " ".join(r[f] or "" for f in text_fields)
+        for label, kws in rules.items():
+            if any(kw in text for kw in kws):
+                counts[label] += 1
+    return [{"label": k, "count": v} for k, v in sorted(counts.items(), key=lambda x: -x[1]) if v > 0]
+
+
 @app.get("/api/stats")
 def stats(user=Depends(auth.current_user)):
     with db.db() as conn:
+        rows = conn.execute("SELECT * FROM records").fetchall()
         by_status = dict(conn.execute("SELECT status, COUNT(*) FROM records GROUP BY status").fetchall())
-        total = conn.execute("SELECT COUNT(*) FROM records").fetchone()[0]
-    return {"total": total, "by_status": by_status}
+        by_reporter = [{"label": k or "未署名", "count": v} for k, v in
+                       conn.execute("SELECT reporter, COUNT(*) FROM records GROUP BY reporter ORDER BY 2 DESC").fetchall()]
+        by_date = [{"date": k, "count": v} for k, v in
+                   conn.execute("SELECT report_date, COUNT(*) FROM records WHERE report_date != '' GROUP BY report_date ORDER BY 1").fetchall()]
+    return {
+        "total": len(rows), "by_status": by_status, "by_reporter": by_reporter, "by_date": by_date,
+        "categories": _count_kw(rows, ("symptom", "cause"), CATS),
+        "actions": _count_kw(rows, ("action", "remark"), ACTS),
+    }
 
 
 @app.post("/api/records", status_code=201)
