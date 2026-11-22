@@ -114,10 +114,42 @@ def set_pin(nickname: str, pin: str) -> dict:
         return _user_dict(row)
 
 
+# GB2312 一级汉字按拼音排序的分界字表：落在哪个区间就是哪个首字母
+_GB_BOUNDS = "啊芭擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝"
+_GB_LETTERS = "ABCDEFGHJKLMNOPQRSTWXYZ"
+
+
+# 二级汉字不在拼音序里查不准，遇到生僻名字按实际读音补这里
+_GB_FIX = {"偌": "R"}
+
+
+def _initial_char(ch: str) -> str:
+    if ch in _GB_FIX:
+        return _GB_FIX[ch]
+    if ch.isascii():
+        return ch.upper() if ch.isalnum() else ""
+    try:
+        cb = ch.encode("gbk")
+    except UnicodeEncodeError:
+        return ""
+    if cb < "啊".encode("gbk"):
+        return "#"
+    for i in range(len(_GB_BOUNDS) - 1, -1, -1):
+        if cb >= _GB_BOUNDS[i].encode("gbk"):
+            return _GB_LETTERS[i]
+    return "#"
+
+
+def name_initials(name: str) -> str:
+    """'王偌涵' -> 'WRH'：登录页只显示首字母，避免泄露全名。"""
+    return "".join(_initial_char(c) for c in name.strip()) or "#"
+
+
 def list_users() -> list:
     with db() as conn:
         rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin, approved FROM users ORDER BY id").fetchall()
-    return [{"nickname": r["nickname"], "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"])} for r in rows]
+    return [{"nickname": r["nickname"], "initial": name_initials(r["nickname"]),
+             "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"])} for r in rows]
 
 
 def all_users() -> list:

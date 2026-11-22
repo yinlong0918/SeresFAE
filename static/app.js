@@ -185,7 +185,7 @@ function renderDevChips() {
   $("#dev-sec").hidden = !names.length;
   if (!names.length) return;
   box.innerHTML = names.map(n =>
-    `<button class="uchip devchip" data-n="${esc(n)}">${esc(n)}<span class="dev-x" data-x="${esc(n)}">×</span></button>`).join("");
+    `<button class="uchip devchip" data-n="${esc(n)}">${esc(window.NAME_INITIALS?.[n] || "···")}<span class="dev-x" data-x="${esc(n)}">×</span></button>`).join("");
   box.querySelectorAll(".devchip").forEach(el => el.onclick = () => deviceLogin(el.dataset.n));
   box.querySelectorAll(".dev-x").forEach(el => el.onclick = e => {
     e.stopPropagation();
@@ -210,9 +210,12 @@ async function deviceLogin(nickname) {
 async function loadUserChips() {
   const r = await api("/api/auth/users");
   const known = _devStore();
-  const users = (await r.json()).filter(u => !(u.approved && known[u.nickname]));
+  const all = await r.json();
+  window.NAME_INITIALS = Object.fromEntries(all.map(u => [u.nickname, u.initial]));
+  renderDevChips();
+  const users = all.filter(u => !(u.approved && known[u.nickname]));
   $("#user-chips").innerHTML = users.map(u =>
-    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
+    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}" title="${esc(u.initial)}">${esc(u.initial)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
     el.onclick = () => {
       $("#f-nickname").value = el.dataset.n;
