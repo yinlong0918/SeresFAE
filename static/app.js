@@ -819,10 +819,7 @@ if (SR) {
       // 停顿会结束本轮（手机端尤其明显）；iOS 上旧对象无法重启，换新实例继续听
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
       sessionFinal = "";
-      try { rec.start(); }
-      catch (_) {
-        setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
-      }
+      setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
     };
     try { rec.start(); }
     catch (e) { stop("⚠️ 语音识别启动失败：" + (e.message || e)); }
