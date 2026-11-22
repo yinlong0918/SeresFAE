@@ -78,6 +78,23 @@ def admin_role(body: RoleIn, admin=Depends(auth.admin_user)):
     return {"ok": True}
 
 
+class DisableIn(BaseModel):
+    user_id: int
+    disabled: bool
+
+
+@app.post("/api/admin/disable")
+def admin_disable(body: DisableIn, admin=Depends(auth.admin_user)):
+    auth.set_disabled(body.user_id, body.disabled, admin["id"])
+    return {"ok": True}
+
+
+@app.delete("/api/admin/users/{uid}")
+def admin_delete_user(uid: int, admin=Depends(auth.admin_user)):
+    auth.delete_user(uid, admin["id"])
+    return {"ok": True}
+
+
 def _log_login(user: dict, method: str):
     """登录事件进更改记录（record_id=0 占位）。"""
     with db.db() as conn:

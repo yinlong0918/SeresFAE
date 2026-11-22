@@ -84,6 +84,8 @@ def verify(nickname: str, pin: str) -> dict:
             raise HTTPException(404, "没有这个人，请确认昵称或注册")
         if not row["approved"]:
             raise HTTPException(403, "账号还在等管理员审批")
+        if row["disabled"]:
+            raise HTTPException(403, "账号已被停用")
         remain = _locked_msg(row)
         if remain > 0:
             raise HTTPException(429, f"PIN错太多次，{remain}秒后再试")
@@ -114,6 +116,8 @@ def set_pin(nickname: str, pin: str) -> dict:
             raise HTTPException(404, "没有这个人")
         if not row["approved"]:
             raise HTTPException(403, "账号还在等管理员审批")
+        if row["disabled"]:
+            raise HTTPException(403, "账号已被停用")
         if row["pin_hash"]:
             raise HTTPException(409, "已设置过PIN，直接登录")
         salt = secrets.token_hex(16)
@@ -155,16 +159,18 @@ def name_initials(name: str) -> str:
 
 def list_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin, approved FROM users ORDER BY id").fetchall()
+        rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin, approved, disabled FROM users ORDER BY id").fetchall()
     return [{"nickname": r["nickname"], "initial": name_initials(r["nickname"]),
-             "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"])} for r in rows]
+             "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"]),
+             "disabled": bool(r["disabled"])} for r in rows]
 
 
 def all_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT id, nickname, role, approved, pin_hash != '' AS has_pin, created_at FROM users ORDER BY id").fetchall()
+        rows = conn.execute("SELECT id, nickname, role, approved, disabled, pin_hash != '' AS has_pin, created_at FROM users ORDER BY id").fetchall()
     return [{"id": r["id"], "nickname": r["nickname"], "role": r["role"] or "member",
-             "approved": bool(r["approved"]), "has_pin": bool(r["has_pin"]), "created_at": r["created_at"]} for r in rows]
+             "approved": bool(r["approved"]), "disabled": bool(r["disabled"]),
+             "has_pin": bool(r["has_pin"]), "created_at": r["created_at"]} for r in rows]
 
 
 def set_role(user_id: int, role: str) -> None:
@@ -177,6 +183,36 @@ def set_role(user_id: int, role: str) -> None:
                 raise HTTPException(400, "至少保留一个管理员")
         if conn.execute("UPDATE users SET role=? WHERE id=?", (role, user_id)).rowcount == 0:
             raise HTTPException(404, "用户不存在")
+
+
+def _guard_admin_target(conn, user_id: int, actor_id: int):
+    row = conn.execute("SELECT role FROM users WHERE id=?", (user_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "用户不存在")
+    if user_id == actor_id:
+        raise HTTPException(400, "不能操作自己的账号")
+    if row["role"] == "admin":
+        others = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND id != ?", (user_id,)).fetchone()[0]
+        if others == 0:
+            raise HTTPException(400, "至少保留一个管理员")
+
+
+def set_disabled(user_id: int, disabled: bool, actor_id: int) -> None:
+    with db() as conn:
+        _guard_admin_target(conn, user_id, actor_id)
+        conn.execute("UPDATE users SET disabled=? WHERE id=?", (1 if disabled else 0, user_id))
+        if disabled:
+            conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+
+
+def delete_user(user_id: int, actor_id: int) -> None:
+    """删除账号本身；记录里的名字是文本冗余存储，不受影响。"""
+    with db() as conn:
+        _guard_admin_target(conn, user_id, actor_id)
+        conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM device_tokens WHERE user_id=?", (user_id,))
+        conn.execute("UPDATE records SET created_by=NULL WHERE created_by=?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id=?", (user_id,))
 
 
 def pending_users() -> list:
@@ -214,7 +250,7 @@ def issue_device_token(user_id: int) -> str:
 def user_by_device_token(token: str) -> dict:
     with db() as conn:
         row = conn.execute(
-            """SELECT u.id, u.nickname, u.display_name, u.role, u.approved FROM device_tokens t
+            """SELECT u.id, u.nickname, u.display_name, u.role, u.approved, u.disabled FROM device_tokens t
                JOIN users u ON u.id = t.user_id WHERE t.token=?""",
             (token,),
         ).fetchone()
@@ -222,6 +258,8 @@ def user_by_device_token(token: str) -> dict:
         raise HTTPException(401, "设备凭证无效")
     if not row["approved"]:
         raise HTTPException(403, "账号还在等管理员审批")
+    if row["disabled"]:
+        raise HTTPException(403, "账号已被停用")
     return _user_dict(row)
 
 

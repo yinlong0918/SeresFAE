@@ -215,7 +215,7 @@ async function loadUserChips() {
   renderDevChips();
   const users = all.filter(u => !(u.approved && known[u.nickname]));
   $("#user-chips").innerHTML = users.map(u =>
-    `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}" data-i="${esc(u.initial)}">${esc(u.initial)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
+    `<button class="uchip ${u.approved && !u.disabled ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}" data-i="${esc(u.initial)}">${esc(u.initial)}${!u.approved ? " ⏳" : u.disabled ? " ⛔" : u.has_pin ? " 🔒" : ""}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
     el.onclick = () => {
       selNick = el.dataset.n;
@@ -291,7 +291,7 @@ async function enterMain(user) {
   await Promise.all([loadChips(), loadRecords()]);
   if (user.role === "admin") refreshPendingBadge();
   fetch("/api/auth/users").then(r => r.json()).then(us => {
-    const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
+    const opts = us.filter(u => u.approved && !u.disabled).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel => {
       sel.innerHTML = '<option value="">选择成员</option>' + opts;
       setMemberSelect(sel, sel._want || "");
@@ -370,10 +370,12 @@ async function loadMePage() {
       </div>`).join("")
     : '<div class="empty">没有待审批的人</div>';
   $("#member-list").innerHTML = users.map(x => `<div class="pend-row">
-      <span class="pend-name">${esc(x.nickname)}${x.id === u.id ? "（我）" : ""}</span>
-      <span class="pend-time">${x.approved ? (x.role === "admin" ? "管理员" : "成员") + (x.has_pin ? "" : "·未设PIN") : "待审批"}</span>
+      <span class="pend-name">${esc(x.nickname)}${x.id === u.id ? "（我）" : ""}${x.disabled ? " ⛔" : ""}</span>
+      <span class="pend-time">${!x.approved ? "待审批" : (x.disabled ? "已停用" : (x.role === "admin" ? "管理员" : "成员") + (x.has_pin ? "" : "·未设PIN"))}</span>
       ${x.approved && x.id !== u.id
-        ? `<button class="secondary sm adm-role" data-id="${x.id}" data-r="${x.role}">${x.role === "admin" ? "取消管理员" : "设为管理员"}</button>`
+        ? `<button class="secondary sm adm-role" data-id="${x.id}" data-r="${x.role}">${x.role === "admin" ? "取消管理员" : "设为管理员"}</button>
+           <button class="secondary sm adm-disable" data-id="${x.id}" data-d="${x.disabled ? 0 : 1}">${x.disabled ? "启用" : "停用"}</button>
+           <button class="danger sm adm-del" data-id="${x.id}" data-n="${esc(x.nickname)}">删除</button>`
         : ""}
     </div>`).join("");
   document.querySelectorAll(".adm-approve,.adm-reject").forEach(el =>
@@ -386,6 +388,21 @@ async function loadMePage() {
       const r = await api("/api/admin/role", { method: "POST", body: { user_id: +el.dataset.id, role: el.dataset.r === "admin" ? "member" : "admin" } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) alert(d.detail || "操作失败");
+      loadMePage();
+    });
+  document.querySelectorAll(".adm-disable").forEach(el =>
+    el.onclick = async () => {
+      const r = await api("/api/admin/disable", { method: "POST", body: { user_id: +el.dataset.id, disabled: el.dataset.d === "1" } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) alert(d.detail || "操作失败");
+      loadMePage();
+    });
+  document.querySelectorAll(".adm-del").forEach(el =>
+    el.onclick = async () => {
+      if (!confirm(`确定删除账号「${el.dataset.n}」？\n记录里的名字会保留，只是这个账号不能再登录。`)) return;
+      const r = await api(`/api/admin/users/${el.dataset.id}`, { method: "DELETE" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) alert(d.detail || "删除失败");
       loadMePage();
     });
 }
