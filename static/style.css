@@ -27,6 +27,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .u-alias { display: block; font-size: 11px; color: #9ca3af; font-weight: 400; line-height: 1.2; }
 .me-alias { font-size: 13px; color: #9ca3af; font-weight: 400; }
 .pend-time { font-size: 12px; color: #9ca3af; }
+.pend-row .adm-alias { padding: 3px 7px; font-size: 11px; border-radius: 6px; flex: none; }
 .sm { padding: 6px 12px; font-size: 13px; }
 
 /* 顶栏 */
