@@ -14,6 +14,17 @@ async function api(path, opts = {}) {
 }
 const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* 导出文件传服务端换带文件名的 URL——blob 链接在 iOS 分享/保存时会丢文件名 */
+async function uploadExport(blob, fname) {
+  const r = await fetch("/api/export", {
+    method: "POST", body: blob,
+    headers: { "x-file-mime": blob.type || "application/octet-stream" },
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token) throw new Error("上传失败");
+  return `/export/${d.token}/${encodeURIComponent(fname)}`;
+}
+
 /* 输入框：聚焦自动全选，便于直接覆盖输入或删除；右侧 × 一键清空 */
 document.addEventListener("focusin", e => {
   const el = e.target;
@@ -204,7 +215,7 @@ async function exportXlsx(list, w) {
   const fname = `现场支持记录明细_${new Date().toISOString().slice(0, 10)}.xlsx`;
   if (w) {
     const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-    const url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const url = await uploadExport(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname);
     const head = fields.map(([zh]) => `<th>${zh}</th>`).join("");
     const body = list.map(r => `<tr>${fields.map(([, k]) => `<td>${esc(r[k])}</td>`).join("")}</tr>`).join("");
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
@@ -298,7 +309,7 @@ async function exportStatsPdf() {
     const fname = `现场支持汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`;
     pdf.setProperties({ title: fname });
     if (w) {
-      const url = URL.createObjectURL(pdf.output("blob"));
+      const url = await uploadExport(pdf.output("blob"), fname);
       w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
         <style>body{font-family:sans-serif;padding:12px;margin:0;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
         .dl{display:block;text-align:center;background:#2563eb;color:#fff;padding:13px;border-radius:8px;border:none;text-decoration:none;font-weight:600;margin-bottom:6px;font-size:15px}

@@ -1,5 +1,7 @@
 import os
+import time
 import uuid
+from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -152,6 +154,33 @@ def logout(request: Request, resp: Response):
     resp.delete_cookie(auth.SESSION_COOKIE)
     return {"ok": True}
 
+
+# 导出文件临时中转：文件名带在 URL 里，分享/保存时文件名不丢
+EXPORTS = {}
+EXPORT_TTL = 3600
+
+@app.post("/api/export")
+async def export_store(request: Request, user=Depends(auth.current_user)):
+    body = await request.body()
+    if not body or len(body) > 40 * 1024 * 1024:
+        raise HTTPException(400, "文件为空或过大")
+    mime = request.headers.get("x-file-mime") or "application/octet-stream"
+    token = uuid.uuid4().hex[:16]
+    now = time.time()
+    EXPORTS[token] = (body, mime, now)
+    for k, v in list(EXPORTS.items()):
+        if now - v[2] > EXPORT_TTL:
+            EXPORTS.pop(k, None)
+    return {"token": token}
+
+@app.get("/export/{token}/{name}")
+def export_get(token: str, name: str):
+    item = EXPORTS.get(token)
+    if not item:
+        raise HTTPException(404, "链接已过期，请重新导出")
+    body, mime, _ = item
+    return Response(content=body, media_type=mime,
+                    headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}"})
 
 @app.get("/api/me")
 def me(user=Depends(auth.current_user)):
