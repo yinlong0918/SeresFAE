@@ -201,7 +201,7 @@ async function exportXlsx(list, w) {
   ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
-  const fname = `现场知识记录明细_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fname = `现场支持记录明细_${new Date().toISOString().slice(0, 10)}.xlsx`;
   if (w) {
     const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
@@ -290,7 +290,7 @@ $("#btn-pdf").onclick = async () => {
       pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h * imgW / canvas.width);
       y += h;
     }
-    const fname = `现场支持记录汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const fname = `现场支持汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`;
     pdf.setProperties({ title: fname });
     if (w) {
       const url = URL.createObjectURL(pdf.output("blob"));
