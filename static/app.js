@@ -457,15 +457,18 @@ async function enterMain(user) {
   $("#auth-view").hidden = true;
   $("#main-view").hidden = false;
   $("#me").textContent = user.display_name || user.nickname;
+  const us = await fetch("/api/auth/users").then(r => r.json()).catch(() => []);
+  window.USER_ALIAS = Object.fromEntries(us.map(u => [u.nickname, u.alias || ""]));
   await Promise.all([loadChips(), loadRecords()]);
   if (user.role === "admin") refreshPendingBadge();
-  fetch("/api/auth/users").then(r => r.json()).then(us => {
-    const opts = us.filter(u => u.approved && !u.disabled).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
+  {
+    const opts = us.filter(u => u.approved && !u.disabled).map(u =>
+      `<option value="${esc(u.nickname)}">${esc(u.nickname)}${u.alias ? "（" + esc(u.alias) + "）" : ""}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel => {
       sel.innerHTML = '<option value="">选择成员</option>' + opts;
       setMemberSelect(sel, sel._want || "");
     });
-  });
+  }
 }
 /* 成员下拉即字段真值：值不在选项里时补临时项显示 */
 function setMemberSelect(sel, val) {
@@ -512,6 +515,7 @@ async function refreshPendingBadge() {
 async function loadMePage() {
   const u = currentUser;
   $("#me-name").textContent = u.display_name || u.nickname;
+  $("#me-alias").textContent = u.alias || "";
   const badge = $("#me-role");
   badge.textContent = u.role === "admin" ? "管理员" : "成员";
   badge.className = "badge " + (u.role === "admin" ? "ok" : "wip");
@@ -539,8 +543,9 @@ async function loadMePage() {
       </div>`).join("")
     : '<div class="empty">没有待审批的人</div>';
   $("#member-list").innerHTML = users.map(x => `<div class="pend-row">
-      <span class="pend-name">${esc(x.nickname)}${x.id === u.id ? "（我）" : ""}${x.disabled ? " ⛔" : ""}</span>
+      <span class="pend-name">${esc(x.nickname)}${x.id === u.id ? "（我）" : ""}${x.disabled ? " ⛔" : ""}${x.alias ? `<span class="pend-intro">${esc(x.alias)}</span>` : ""}</span>
       <span class="pend-time">${!x.approved ? "待审批" : (x.disabled ? "已停用" : (x.role === "admin" ? "管理员" : "成员") + (x.has_pin ? "" : "·未设PIN"))}</span>
+      ${x.approved && !/[一-鿿]/.test(x.nickname) ? `<button class="secondary sm adm-alias" data-id="${x.id}" data-n="${esc(x.nickname)}" data-a="${esc(x.alias || "")}">别名</button>` : ""}
       ${x.approved && x.id !== u.id
         ? `<button class="secondary sm adm-role" data-id="${x.id}" data-r="${x.role}">${x.role === "admin" ? "取消管理员" : "设为管理员"}</button>
            <button class="secondary sm adm-disable" data-id="${x.id}" data-d="${x.disabled ? 0 : 1}">${x.disabled ? "启用" : "停用"}</button>
@@ -564,6 +569,16 @@ async function loadMePage() {
       const r = await api("/api/admin/disable", { method: "POST", body: { user_id: +el.dataset.id, disabled: el.dataset.d === "1" } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) alert(d.detail || "操作失败");
+      loadMePage();
+    });
+  document.querySelectorAll(".adm-alias").forEach(el =>
+    el.onclick = async () => {
+      const v = prompt(`给「${el.dataset.n}」设置别名（留空清除）`, el.dataset.a || "");
+      if (v === null) return;
+      const r = await api("/api/admin/alias", { method: "POST", body: { user_id: +el.dataset.id, alias: v.trim() } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(d.detail || "设置失败"); return; }
+      (window.USER_ALIAS || (window.USER_ALIAS = {}))[el.dataset.n] = v.trim();
       loadMePage();
     });
   document.querySelectorAll(".adm-del").forEach(el =>
@@ -718,6 +733,9 @@ const STATUSES = ["已记录", "处理中", "待定", "已解决"];
 const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
 const isMe = v => !!v && [currentUser?.display_name, currentUser?.nickname].filter(Boolean).includes(v);
 const canEditStatus = r => !r || currentUser?.role === "admin" || isMe(r.reporter);
+const aliasOf = n => (window.USER_ALIAS || {})[n] || "";
+const withAlias = n => !n ? n : n + (aliasOf(n) ? `（${aliasOf(n)}）` : "");
+const nameCell = n => !n ? "—" : esc(n) + (aliasOf(n) ? `<span class="u-alias">${esc(aliasOf(n))}</span>` : "");
 let sortKey = "report_date", sortDir = -1;
 
 function sortRecords(list) {
@@ -760,13 +778,13 @@ function renderList() {
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
       <td>${sel}</td>
-      <td>${esc(r.reporter) || "—"}</td>
+      <td>${nameCell(r.reporter)}</td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.action) || "—"}</div></td>
-      <td>${esc(r.owner) || "—"}</td>
+      <td>${nameCell(r.owner)}</td>
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 8 : 7}">
       <div class="detail">
-        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", r.owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
@@ -854,7 +872,7 @@ $("#b-set").onclick = async () => {
   if (isAdmin) {
     const r = await api("/api/auth/users");
     const opts = (await r.json()).filter(u => u.approved && !u.disabled)
-      .map(u => `<option>${esc(u.nickname)}</option>`).join("");
+      .map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}${u.alias ? "（" + esc(u.alias) + "）" : ""}</option>`).join("");
     $("#b-reporter").innerHTML = `<option value="">— 不变 —</option>` + opts;
     $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
   }

@@ -80,6 +80,7 @@ def init():
             ("ALTER TABLE users ADD COLUMN locked_until TEXT", None),
             ("ALTER TABLE users ADD COLUMN disabled INTEGER DEFAULT 0", None),
             ("ALTER TABLE users ADD COLUMN intro TEXT DEFAULT ''", None),
+            ("ALTER TABLE users ADD COLUMN alias TEXT DEFAULT ''", None),
             ("ALTER TABLE records ADD COLUMN expected_owner TEXT DEFAULT ''", None),
             ("""CREATE TABLE IF NOT EXISTS device_tokens (
                 token TEXT PRIMARY KEY,

@@ -84,6 +84,15 @@ class DisableIn(BaseModel):
     disabled: bool
 
 
+class AliasIn(BaseModel):
+    user_id: int
+    alias: str = ""
+
+@app.post("/api/admin/alias")
+def admin_alias(body: AliasIn, admin=Depends(auth.admin_user)):
+    auth.set_alias(body.user_id, body.alias)
+    return {"ok": True}
+
 @app.post("/api/admin/disable")
 def admin_disable(body: DisableIn, admin=Depends(auth.admin_user)):
     auth.set_disabled(body.user_id, body.disabled, admin["id"])

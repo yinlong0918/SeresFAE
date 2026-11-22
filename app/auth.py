@@ -51,7 +51,7 @@ def register(nickname: str, pin: str = "", display_name: str = "", intro: str = 
 
 def _user_dict(row) -> dict:
     return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"],
-            "role": row["role"] or "member"}
+            "role": row["role"] or "member", "alias": row["alias"] or ""}
 
 
 MAX_ATTEMPTS = 5
@@ -162,16 +162,18 @@ def name_initials(name: str) -> str:
 
 def list_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT nickname, pin_hash != '' AS has_pin, approved, disabled FROM users ORDER BY id").fetchall()
+        rows = conn.execute("SELECT nickname, alias, pin_hash != '' AS has_pin, approved, disabled FROM users ORDER BY id").fetchall()
     return [{"nickname": r["nickname"], "initial": name_initials(r["nickname"]),
+             "alias": r["alias"] or "",
              "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"]),
              "disabled": bool(r["disabled"])} for r in rows]
 
 
 def all_users() -> list:
     with db() as conn:
-        rows = conn.execute("SELECT id, nickname, role, approved, disabled, pin_hash != '' AS has_pin, created_at FROM users ORDER BY id").fetchall()
+        rows = conn.execute("SELECT id, nickname, alias, role, approved, disabled, pin_hash != '' AS has_pin, created_at FROM users ORDER BY id").fetchall()
     return [{"id": r["id"], "nickname": r["nickname"], "role": r["role"] or "member",
+             "alias": r["alias"] or "",
              "approved": bool(r["approved"]), "disabled": bool(r["disabled"]),
              "has_pin": bool(r["has_pin"]), "created_at": r["created_at"]} for r in rows]
 
@@ -198,6 +200,14 @@ def _guard_admin_target(conn, user_id: int, actor_id: int):
         others = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND id != ?", (user_id,)).fetchone()[0]
         if others == 0:
             raise HTTPException(400, "至少保留一个管理员")
+
+
+def set_alias(user_id: int, alias: str) -> None:
+    alias = (alias or "").strip()
+    if len(alias) > 20:
+        raise HTTPException(400, "别名最多20字")
+    with db() as conn:
+        conn.execute("UPDATE users SET alias=? WHERE id=?", (alias, user_id))
 
 
 def set_disabled(user_id: int, disabled: bool, actor_id: int) -> None:
@@ -253,7 +263,7 @@ def issue_device_token(user_id: int) -> str:
 def user_by_device_token(token: str) -> dict:
     with db() as conn:
         row = conn.execute(
-            """SELECT u.id, u.nickname, u.display_name, u.role, u.approved, u.disabled FROM device_tokens t
+            """SELECT u.id, u.nickname, u.display_name, u.role, u.alias, u.approved, u.disabled FROM device_tokens t
                JOIN users u ON u.id = t.user_id WHERE t.token=?""",
             (token,),
         ).fetchone()
@@ -277,7 +287,7 @@ def current_user(request: Request) -> dict:
         raise HTTPException(401, "未登录")
     with db() as conn:
         row = conn.execute(
-            """SELECT u.id, u.nickname, u.display_name, u.role FROM sessions s
+            """SELECT u.id, u.nickname, u.display_name, u.role, u.alias FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token=? AND s.expires_at > datetime('now','localtime')""",
             (token,),
