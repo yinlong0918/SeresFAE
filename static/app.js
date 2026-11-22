@@ -776,18 +776,23 @@ if (SR) {
     btn.textContent = on ? "🔴 语音输入中…再按一下结束" : "🎤 语音输入";
   };
   const start = () => {
+    const ta = $("#quick-text");
+    let startText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
     rec = new SR();
     rec.lang = "zh-CN"; rec.continuous = true; rec.interimResults = true;
     rec.onresult = ev => {
-      let s = "";
-      for (const x of ev.results) s += x[0].transcript;
-      if (ev.results[ev.results.length - 1].isFinal) {
-        const ta = $("#quick-text");
-        ta.value = (ta.value ? ta.value.replace(/\n?$/, "\n") : "") + s.trim();
-        previewQuick();
-      }
+      let finals = "", interim = "";
+      for (const x of ev.results) (x.isFinal ? finals += x[0].transcript : interim += x[0].transcript);
+      ta.value = startText + finals.trim() + (interim ? " " + interim.trim() : "");
+      ta.dispatchEvent(new Event("input"));
     };
-    const keepAlive = () => { if (wantListening) { try { rec.start(); return; } catch (_) {} } setUI(false); };
+    const keepAlive = () => {
+      if (wantListening) {
+        startText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";   // 已写进框的算已提交，新一轮只接新内容
+        try { rec.start(); return; } catch (_) {}
+      }
+      setUI(false);
+    };
     rec.onend = keepAlive; rec.onerror = keepAlive;   // 静音自动断开时重启，保持"一直听"
     try { rec.start(); wantListening = true; setUI(true); } catch (_) {}
   };
