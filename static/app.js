@@ -331,16 +331,30 @@ async function loadChanges() {
       const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value)}`
         : c.field === "删除" ? `删除记录 ${esc(c.old_value)}`
         : `${esc(c.field)}：<b>${esc(c.old_value) || "空"}</b> → <b>${esc(c.new_value) || "空"}</b>`;
-      return `<div class="chg-row">
-        <div class="chg-t">${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}<span class="chg-arrow">›</span></div>
+      return `<div class="chg-row" data-rid="${c.record_id}">
+        <div class="chg-t"><span>${esc(c.changed_at.slice(5, 16))} · ${esc(c.user_name)}</span>
+          <span class="chg-right">${c.symptom != null ? '<span class="chg-go">定位记录 ›</span>' : ""}<span class="chg-arrow">›</span></span></div>
         <div class="chg-c">${diff} ${ref}</div>
       </div>`;
     }).join("") : '<div class="empty">还没有更改记录</div>';
-    $("#chg-list").querySelectorAll(".chg-row").forEach(el =>
-      el.onclick = () => el.classList.toggle("open"));
+    $("#chg-list").querySelectorAll(".chg-row").forEach(el => {
+      el.onclick = () => el.classList.toggle("open");
+      const go = el.querySelector(".chg-go");
+      if (go) go.onclick = e => { e.stopPropagation(); jumpToRecord(+el.dataset.rid); };
+    });
   } catch (e) {
     $("#chg-list").innerHTML = '<div class="load-err">加载失败</div>';
   }
+}
+async function jumpToRecord(rid) {
+  filterStatus = ""; $("#q").value = "";
+  showPage("records");
+  await Promise.all([loadChips(), loadRecords()]);
+  if (!records.some(x => x.id === rid)) { alert("这条记录不存在（可能已删除）"); return; }
+  expandedId = rid;
+  renderList();
+  requestAnimationFrame(() =>
+    $("#list").querySelector(`tr.rec[data-id="${rid}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
 }
 $("#chg-user").onchange = loadChanges;
 $("#chg-date").onchange = loadChanges;
