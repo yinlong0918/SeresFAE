@@ -569,10 +569,10 @@
    "symptom": "右侧投图前遮挡",
    "cause": "扫描器橡胶套遮挡",
    "action": "重新安装",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -580,10 +580,10 @@
    "symptom": "不投图",
    "cause": "扫描器怀疑内部光纤断",
    "action": "换右扫描器（6903190）",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -594,7 +594,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -605,7 +605,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -616,7 +616,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -627,7 +627,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -638,7 +638,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -649,7 +649,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -660,7 +660,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -668,10 +668,10 @@
    "symptom": "不投图",
    "cause": "右侧降频文件",
    "action": "删掉降频文件",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -679,10 +679,10 @@
    "symptom": "不投图",
    "cause": "左右掉频文件",
    "action": "五步调节",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -690,10 +690,10 @@
    "symptom": "摆幅过大，诊断仪调节不了",
    "cause": "实际投图慢轴过小",
    "action": "上位机调节，五步调节",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -701,10 +701,10 @@
    "symptom": "不投图",
    "cause": "掉频文件",
    "action": "五步调节",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -712,10 +712,10 @@
    "symptom": "不投图",
    "cause": "左右掉频文件",
    "action": "五步调节",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -723,10 +723,10 @@
    "symptom": "左侧摆幅偏大，诊断仪调节不了",
    "cause": "",
    "action": "开着激光安全调试，后面关了激光安全也可调试",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -734,10 +734,10 @@
    "symptom": "左侧太暗",
    "cause": "主机端连接器导致",
    "action": "更换主机",
-   "owner": "张敬国/李顺",
+   "owner": "李顺",
    "status": "已解决",
    "remark": "",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
@@ -748,7 +748,7 @@
    "owner": "",
    "status": "处理中",
    "remark": "交接夜班",
-   "reporter": "张敬国/李顺",
+   "reporter": "李顺",
    "report_date": "2026-11-05"
   },
   {
