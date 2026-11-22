@@ -120,6 +120,10 @@
     <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
     <div id="sim-list" class="sim-list" hidden></div>
+    <label>照片（可选，可多选）
+      <input id="r-photos" type="file" accept="image/*" multiple>
+    </label>
+    <div id="photo-strip" class="ph-strip" hidden></div>
     <label>原因分析<textarea id="r-cause" rows="1" enterkeyhint="next"></textarea></label>
     <div id="sim-cause" class="sim-list" hidden></div>
     <label>处理措施<textarea id="r-action" rows="1" enterkeyhint="next"></textarea></label>
@@ -146,13 +150,9 @@
     </label>
     <label>备注<textarea id="r-remark" rows="1" enterkeyhint="next"></textarea></label>
     <label>日期<input id="r-date" type="datetime-local" enterkeyhint="done"></label>
-    <label>照片（可选，可多选）
-      <input id="r-photos" type="file" accept="image/*" multiple>
-    </label>
-    <div id="photo-strip" class="ph-strip" hidden></div>
   </div>
 </div>
 
-<script src="/static/app.js?v=33"></script>
+<script src="/static/app.js?v=34"></script>
 </body>
 </html>
