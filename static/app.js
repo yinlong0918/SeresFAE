@@ -435,8 +435,8 @@ const COLS = [
 ];
 const STATUSES = ["已记录", "处理中", "待定", "已解决"];
 const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
-const canEditStatus = r => !r || currentUser?.role === "admin" ||
-  (!!r.reporter && [currentUser?.display_name, currentUser?.nickname].filter(Boolean).includes(r.reporter));
+const isMe = v => !!v && [currentUser?.display_name, currentUser?.nickname].filter(Boolean).includes(v);
+const canEditStatus = r => !r || currentUser?.role === "admin" || isMe(r.reporter);
 let sortKey = "report_date", sortDir = -1;
 
 function sortRecords(list) {
@@ -798,7 +798,14 @@ function openModal(r) {
   $("#r-owner").value = r?.owner || (currentUser?.display_name || currentUser?.nickname || "");
   $("#r-expected").value = r?.expected_owner || "";
   $("#r-status").value = r?.status || "已记录";
-  $("#r-status").disabled = !canEditStatus(r);
+  const adm = currentUser?.role === "admin";
+  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
+  const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
+  ["#r-vehicle", "#r-symptom", "#r-owner", "#r-expected", "#r-date", "#r-status"]
+    .forEach(s => $(s).disabled = !repOk);
+  document.querySelectorAll('.member-pick').forEach(s => s.disabled = !repOk);
+  ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !solOk);
+  $("#r-remark").disabled = !(repOk || solOk);
   $("#r-remark").value = r?.remark || "";
   $("#r-date").value = r?.report_date
     ? (r.report_date.includes(" ") ? r.report_date.replace(" ", "T") : r.report_date + "T00:00")

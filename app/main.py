@@ -292,19 +292,36 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         old = conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone()
         if not old:
             raise HTTPException(404, "记录不存在")
-        if body.status != old["status"] and not _can_edit_status(user, old["reporter"] or ""):
-            raise HTTPException(403, "只有记录人和管理员可以修改状态")
+        names = {user.get("nickname"), user.get("display_name")} - {""}
+        is_admin = user.get("role") == "admin"
+        is_reporter = bool(old["reporter"]) and old["reporter"] in names
+        is_solver = bool(old["owner"]) and old["owner"] in names
+        SOLVER_FIELDS = {"cause", "action"}
         vals = {"owner": body.owner.strip() or (old["reporter"] or "")}
+        changed = []
+        for k, label in FIELD_LABELS.items():
+            new_v = vals.get(k, getattr(body, k) if hasattr(body, k) else "")
+            new_v = new_v.strip() if isinstance(new_v, str) else new_v
+            if (old[k] or "") != new_v:
+                changed.append((k, label, new_v))
+        denied = [
+            label for k, label, _ in changed
+            if not is_admin and (
+                (k in SOLVER_FIELDS and not is_solver) or
+                (k == "remark" and not (is_reporter or is_solver)) or
+                (k not in SOLVER_FIELDS and k != "remark" and not is_reporter)
+            )
+        ]
+        if denied:
+            raise HTTPException(403, "无权修改：" + "、".join(denied))
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
                report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              vals["owner"], body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
         )
-        for k, label in FIELD_LABELS.items():
-            new_v = vals.get(k, getattr(body, k) if hasattr(body, k) else "")
-            if (old[k] or "") != (new_v.strip() if isinstance(new_v, str) else new_v):
-                log_change(conn, rid, user, label, old[k], new_v.strip())
+        for k, label, new_v in changed:
+            log_change(conn, rid, user, label, old[k], new_v)
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone())
 
 
