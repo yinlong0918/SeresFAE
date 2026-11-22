@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=73">
+<link rel="stylesheet" href="/static/style.css?v=74">
 </head>
 <body>
 
@@ -170,6 +170,47 @@
 </div>
 
 <!-- 实时扫码取景层 -->
+<!-- 导出筛选弹层 -->
+<div id="x-modal" class="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>导出 Excel</h2>
+      <button id="x-close" class="ghost">✕</button>
+    </div>
+    <label>日期范围
+      <div class="grid2">
+        <input id="x-date-from" type="date">
+        <input id="x-date-to" type="date">
+      </div>
+    </label>
+    <div class="grid2">
+      <label>车编号（包含）
+        <input id="x-vehicle" placeholder="模糊匹配">
+      </label>
+      <label>故障现象（包含）
+        <input id="x-symptom" placeholder="模糊匹配">
+      </label>
+    </div>
+    <div class="grid2">
+      <label>状态
+        <select id="x-status"><option value="">全部</option><option>已记录</option><option>处理中</option><option>待定</option><option>已解决</option></select>
+      </label>
+      <label>记录人
+        <select id="x-reporter"><option value="">全部</option></select>
+      </label>
+    </div>
+    <label>解决人
+      <select id="x-owner"><option value="">全部</option></select>
+    </label>
+    <div id="x-count" class="muted" style="text-align:center;margin-bottom:10px"></div>
+    <div class="sheet-actions">
+      <button id="x-all" class="secondary">导出全部</button>
+      <button id="x-go" class="primary">导出筛选结果</button>
+    </div>
+    <div style="text-align:center"><button id="x-clear" class="ghost gray" style="color:#6b7280;border-color:#d1d5db">清空条件</button></div>
+  </div>
+</div>
+
 <div id="scan-overlay" class="scan-ov" hidden>
   <video id="scan-video" playsinline muted></video>
   <div class="scan-frame"></div>
@@ -178,6 +219,6 @@
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=73"></script>
+<script src="/static/app.js?v=74"></script>
 </body>
 </html>

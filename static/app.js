@@ -134,23 +134,71 @@ const loadJs = src => new Promise((res, rej) => {
   document.head.appendChild(s);
 });
 
+let exportPool = [];
+
+const xFilters = () => ({
+  df: $("#x-date-from").value, dt: $("#x-date-to").value,
+  v: $("#x-vehicle").value.trim(), s: $("#x-symptom").value.trim(),
+  st: $("#x-status").value, rp: $("#x-reporter").value, ow: $("#x-owner").value,
+});
+
+function filterExport(list) {
+  const f = xFilters();
+  return list.filter(r =>
+    (!f.df || (r.report_date || "") >= f.df) &&
+    (!f.dt || (r.report_date || "") <= f.dt + " 23:59") &&
+    (!f.v || (r.vehicle_no || "").includes(f.v)) &&
+    (!f.s || (r.symptom || "").includes(f.s)) &&
+    (!f.st || r.status === f.st) &&
+    (!f.rp || r.reporter === f.rp) &&
+    (!f.ow || r.owner === f.ow));
+}
+
+async function exportXlsx(list) {
+  await loadJs("/static/vendor/xlsx.full.min.js");
+  const rows = list.map(r => ({
+    "日期": r.report_date || "", "车编号": r.vehicle_no || "",
+    "现象": r.symptom || "", "原因": r.cause || "", "措施": r.action || "",
+    "状态": r.status || "", "记录人": r.reporter || "", "解决人": r.owner || "",
+    "备注": r.remark || "",
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
+  XLSX.writeFile(wb, `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  toast(`已导出 ${list.length} 条`);
+}
+
 $("#btn-xlsx").onclick = async () => {
-  if (!records.length) { toast("没有记录可导出", false); return; }
-  try {
-    await loadJs("/static/vendor/xlsx.full.min.js");
-    const rows = sortRecords(records).map(r => ({
-      "日期": r.report_date || "", "车编号": r.vehicle_no || "",
-      "现象": r.symptom || "", "原因": r.cause || "", "措施": r.action || "",
-      "状态": r.status || "", "记录人": r.reporter || "", "解决人": r.owner || "",
-      "备注": r.remark || "",
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
-    XLSX.writeFile(wb, `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    toast("已导出 Excel");
-  } catch (e) { toast("导出失败", false); }
+  const r = await api("/api/records?q=&status=");
+  exportPool = await r.json();
+  if (!exportPool.length) { toast("没有记录可导出", false); return; }
+  const opts = k => [...new Set(exportPool.map(x => x[k]).filter(Boolean))].sort()
+    .map(n => `<option>${esc(n)}</option>`).join("");
+  $("#x-reporter").innerHTML = `<option value="">全部</option>` + opts("reporter");
+  $("#x-owner").innerHTML = `<option value="">全部</option>` + opts("owner");
+  const upd = () => { $("#x-count").textContent = `筛选命中 ${filterExport(exportPool).length} / ${exportPool.length} 条`; };
+  $("#x-modal").querySelectorAll("input,select").forEach(el => { el.oninput = upd; el.onchange = upd; });
+  upd();
+  $("#x-modal").hidden = false;
+};
+
+$("#x-close").onclick = () => { $("#x-modal").hidden = true; };
+$("#x-modal").onclick = e => { if (e.target === $("#x-modal")) $("#x-modal").hidden = true; };
+$("#x-clear").onclick = () => {
+  $("#x-modal").querySelectorAll("input,select").forEach(el => { el.value = ""; });
+  $("#x-count").textContent = `筛选命中 ${exportPool.length} / ${exportPool.length} 条`;
+};
+$("#x-all").onclick = async () => {
+  $("#x-modal").hidden = true;
+  try { await exportXlsx(exportPool); } catch (e) { toast("导出失败", false); }
+};
+$("#x-go").onclick = async () => {
+  const list = filterExport(exportPool);
+  if (!list.length) { toast("筛选结果为空", false); return; }
+  $("#x-modal").hidden = true;
+  try { await exportXlsx(list); } catch (e) { toast("导出失败", false); }
 };
 
 $("#btn-pdf").onclick = async () => {
