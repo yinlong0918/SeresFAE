@@ -92,7 +92,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .pickrow { display: flex; gap: 8px; align-items: center; }
 .pickrow select { flex: 1 1 0; min-width: 0; font-size: 13px; padding: 8px 4px; border: 1px solid #d1d5db; border-radius: 8px; color: #374151; }
 .pickrow input { flex: 1 1 0; min-width: 0; }
-.pick-plus { flex: none; width: 36px; height: 36px; border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; color: #64748b; font-size: 17px; }
+.pick-plus { flex: none; width: 36px; height: 36px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-size: 18px; font-weight: 600; line-height: 36px; text-align: center; }
+.pick-plus:active { background: #1d4ed8; }
 .pick-plus:disabled { opacity: .5; }
 label > select.member-pick { width: 100%; box-sizing: border-box; font-size: 14px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; color: #374151; }
 .dg-wrap { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
