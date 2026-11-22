@@ -266,9 +266,14 @@ $("#x-go").onclick = async () => {
   try { await exportXlsx(list, w); } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
 
-$("#btn-pdf").onclick = async () => {
+$("#btn-pdf").onclick = exportStatsPdf;
+$("#x-pdf").onclick = () => { $("#x-modal").hidden = true; exportStatsPdf(); };
+async function exportStatsPdf() {
   const el = $("#stats-body");
-  if (!el || !el.innerHTML.trim()) { toast("统计页还没加载", false); return; }
+  if (!el || !el.innerHTML.trim()) {
+    try { await loadStatsPage(); } catch (_) {}
+  }
+  if (!$("#stats-body") || !$("#stats-body").innerHTML.trim()) { toast("统计还没有数据", false); return; }
   const w = window.open("", "_blank");
   toast("正在生成PDF…");
   try {
