@@ -602,30 +602,40 @@ async function findSimilar(text) {
 }
 $("#r-symptom").addEventListener("input", () => {
   clearTimeout(simDeb);
-  simDeb = setTimeout(() => findSimilar($("#r-symptom").value), 350);
+  if ($("#r-symptom").value.trim().length >= 2) {
+    $("#sim-symptom").hidden = true;
+    simDeb = setTimeout(() => findSimilar($("#r-symptom").value), 350);
+  } else {
+    $("#sim-list").hidden = true;
+  }
 });
 $("#r-symptom").addEventListener("focusout", () => setTimeout(() => $("#sim-list").hidden = true, 200));
 
-/* 原因/措施：历史值模糊联想，点一下直接填入 */
+/* 现象/原因/措施：聚焦即显示高频值排名，输入时过滤；点一下直接填入 */
 function attachSuggest(fieldSel, listSel, field) {
+  const inp = $(fieldSel), list = $(listSel);
   let d;
-  $(fieldSel).addEventListener("input", () => {
-    clearTimeout(d);
-    d = setTimeout(async () => {
-      const q = $(fieldSel).value;
-      if (!q.trim()) { $(listSel).hidden = true; return; }
-      const r = await api(`/api/suggest?field=${field}&q=${encodeURIComponent(q)}`);
-      const items = await r.json();
-      if (!items.length || (items.length === 1 && items[0] === q)) { $(listSel).hidden = true; return; }
-      $(listSel).hidden = false;
-      $(listSel).innerHTML = `<div class="sim-head">输入过的${{cause:"原因",action:"措施"}[field] || ""}</div>` +
-        items.map((v, i) => `<button type="button" class="sim-item" data-i="${i}"><span class="s-sym">${esc(v).slice(0, 80)}</span></button>`).join("");
-      $(listSel).querySelectorAll(".sim-item").forEach(el =>
-        el.onclick = () => { $(fieldSel).value = items[+el.dataset.i]; $(fieldSel).dispatchEvent(new Event("input", { bubbles: true })); $(listSel).hidden = true; $(fieldSel).focus(); $(fieldSel).select(); });
-    }, 300);
-  });
-  $(fieldSel).addEventListener("focusout", () => setTimeout(() => $(listSel).hidden = true, 200));
+  const refresh = async () => {
+    const q = inp.value;
+    if (field === "symptom") {
+      if (q.trim().length >= 2) { list.hidden = true; return; }  // ≥2字交给相似历史
+      $("#sim-list").hidden = true;
+    }
+    const r = await api(`/api/suggest?field=${field}&q=${encodeURIComponent(q)}`);
+    const items = await r.json();
+    if (!items.length || (items.length === 1 && items[0] === q)) { list.hidden = true; return; }
+    list.hidden = false;
+    list.innerHTML = `<div class="sim-head">${{symptom:"常用现象",cause:"常用原因",action:"常用措施"}[field]} · 按使用次数排名</div>` +
+      items.map((v, i) => `<button type="button" class="sim-item" data-i="${i}"><span class="s-sym">${i + 1}. ${esc(v).slice(0, 80)}</span></button>`).join("");
+    list.querySelectorAll(".sim-item").forEach(el =>
+      el.onclick = () => { inp.value = items[+el.dataset.i]; inp.dispatchEvent(new Event("input", { bubbles: true })); list.hidden = true; inp.focus(); });
+  };
+  const queue = () => { clearTimeout(d); d = setTimeout(refresh, 200); };
+  inp.addEventListener("focus", queue);
+  inp.addEventListener("input", queue);
+  inp.addEventListener("focusout", () => setTimeout(() => list.hidden = true, 200));
 }
+attachSuggest("#r-symptom", "#sim-symptom", "symptom");
 attachSuggest("#r-cause", "#sim-cause", "cause");
 attachSuggest("#r-action", "#sim-action", "action");
 

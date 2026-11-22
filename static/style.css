@@ -181,7 +181,7 @@ button:disabled { opacity: .45; }
 .sheet-actions .primary { flex: 1; padding: 13px; }
 
 /* 相似历史 */
-.sim-list { margin: 6px 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; }
+.sim-list { margin: 6px 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; max-height: 190px; overflow-y: auto; }
 .sim-head { background: #eff6ff; padding: 6px 12px; font-size: 12px; color: #3b82f6; }
 .sim-item { display: block; width: 100%; text-align: left; background: #fff; border: none; border-top: 1px solid #e5e7eb; padding: 8px 12px; font-size: 13px; }
 .sim-item:active { background: #f0f9ff; }

@@ -206,23 +206,24 @@ SUGGEST_COLS = {"symptom": "symptom", "cause": "cause", "action": "action", "own
 
 @app.get("/api/suggest")
 def suggest(field: str, q: str = "", user=Depends(auth.current_user)):
-    """某字段历史值的模糊联想：按关键词命中数排序，返回去重后的前6条。"""
+    """某字段历史值的联想：按使用频次排名；有关键词时先按命中质量再按频次。返回前30条。"""
     col = SUGGEST_COLS.get(field)
     if not col:
         raise HTTPException(400, "bad field")
     import re
     kws = set(re.findall(r"[0-9a-zA-Z]+|[一-鿿]", q or ""))
     with db.db() as conn:
-        rows = conn.execute(f"SELECT DISTINCT {col} v FROM records WHERE {col} != ''").fetchall()
+        rows = conn.execute(
+            f"SELECT {col} v, COUNT(*) c FROM records WHERE {col} != '' GROUP BY {col}"
+        ).fetchall()
     items = []
     for r in rows:
-        v = r["v"]
+        v, c = r["v"], r["c"]
         if kws and not all(kw in v for kw in kws):
             continue
-        score = sum(1 for kw in kws if kw in v) if kws else 1
-        items.append((0 if q and q in v else 1, -score, len(v), v))
+        items.append((0 if q and q in v else 1, -c, len(v), v))
     items.sort()
-    return [v for *_, v in items[:8]]
+    return [v for *_, v in items[:30]]
 
 
 @app.get("/api/stats")
