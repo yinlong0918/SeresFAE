@@ -527,7 +527,7 @@ function parseQuick(text) {
     解决方案: "action", 处理措施: "action", 措施: "action", 方案: "action", 状态: "status_kw", 备注: "remark" };
   const out = { vehicle_no: "", symptom: "", cause: "", action: "", status_kw: "", remark: "" };
   const pos = [];
-  for (let seg of text.split(/\n+|\t+|\s{2,}/)) {
+  for (let seg of text.split(/\s+/)) {
     seg = seg.replace(/^\d{1,2}\s*[、．.]\s*/, "").trim();
     if (!seg) continue;
     const m = seg.match(/^(车辆编号|车编号|现象|原因|解决方案|处理措施|措施|方案|状态|备注)\s*[：:：]?\s*(.*)$/s);
@@ -546,12 +546,15 @@ function parseQuick(text) {
     if (!out.vehicle_no) out.vehicle_no = nums[0] || "";
     lead = /^无车编?号?$/.test(head) ? "" : head.replace(/\d{5,7}/g, " ").replace(/^[\s，,、：:；;。]+/, "").trim();
   }
-  const ordered = [lead, ...pos].filter(Boolean);
-  if (!out.symptom) out.symptom = ordered.shift() || "";
-  if (!out.cause) out.cause = ordered.shift() || "";
-  if (!out.action) out.action = ordered.shift() || "";
+  // 独立成段的状态词先抽出来，不参与字段分配
+  const statusSegs = [];
+  const segs2 = [lead, ...pos].filter(Boolean).filter(s =>
+    /^(已解决|已修复|已记录|处理中|待定|已过标定|过标定)$/.test(s) ? (statusSegs.push(s), false) : true);
+  if (!out.symptom) out.symptom = segs2.shift() || "";
+  if (!out.cause) out.cause = segs2.shift() || "";
+  if (!out.action) out.action = segs2.shift() || "";
   // 剩余段都归状态/备注
-  const tail = [out.status_kw, ...ordered].filter(Boolean).join(" ");
+  const tail = [out.status_kw, ...statusSegs, ...segs2].filter(Boolean).join(" ");
   const scan = tail + " " + out.action + " " + out.symptom;
   const tbd = /待定|搁置|挂起/.test(scan);
   const neg = !tbd && /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(scan);
@@ -560,7 +563,7 @@ function parseQuick(text) {
   // 从各字段尾部剥离状态词
   for (const f of ["symptom", "cause", "action"])
     out[f] = out[f].replace(/[，,；;。\s]*(已解决|已修复|已记录|处理中|待定|已过标定|过标定)\s*$/, "").trim();
-  const rest = ordered.filter(s => !/^(已解决|已修复|已记录|处理中|待定|已过标定|过标定)$/.test(s));
+  const rest = segs2;
   if (!out.remark && rest.length) out.remark = rest.join("；");
   if (nums.length > 1) out.remark = (out.remark ? out.remark + "；" : "") + "同批车号: " + nums.slice(1).join("、");
   return { ...out, status };
