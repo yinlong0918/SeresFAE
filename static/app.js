@@ -240,13 +240,23 @@ async function enterMain(user) {
     const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
     document.querySelectorAll(".member-pick").forEach(sel => {
       sel.innerHTML = '<option value="">选择成员</option>' + opts;
-      const inp = sel.dataset.target ? $(sel.dataset.target) : null;
-      const v = inp?.value || "";
-      sel.value = [...sel.options].some(o => o.value === v) ? v : "";
+      if (sel.dataset.target) {
+        const v = $(sel.dataset.target)?.value || "";
+        sel.value = [...sel.options].some(o => o.value === v) ? v : "";
+      } else {
+        setMemberSelect(sel, sel._want || "");
+      }
     });
   });
 }
-/* 人员字段 = 输入框（真值）+ 成员下拉（快捷填充）+ ＋手动输入 */
+/* 纯成员下拉（提报人）：值不在选项里时补临时项显示 */
+function setMemberSelect(sel, val) {
+  sel._want = val || "";
+  if (val && ![...sel.options].some(o => o.value === val))
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(val)}">${esc(val)}</option>`);
+  sel.value = val || "";
+}
+/* 人员字段 = 输入框（真值）+ 成员下拉（快捷填充）+ ＋手动输入（期望处理人） */
 function setMemberField(input, val) {
   input.value = val || "";
   const sel = input.closest(".pickrow")?.querySelector(".member-pick");
@@ -815,7 +825,7 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  setMemberField($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
+  setMemberSelect($("#r-owner"), r?.reporter || (currentUser?.display_name || currentUser?.nickname || ""));
   setMemberField($("#r-expected"), r?.owner || "");
   $("#r-status").value = r?.status || "已记录";
   const adm = currentUser?.role === "admin";
@@ -825,7 +835,7 @@ function openModal(r) {
     .forEach(s => $(s).disabled = !repOk);
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
   const ownerLock = !!r && !adm;
-  lockPickRow($("#r-owner"), ownerLock);
+  $("#r-owner").disabled = ownerLock;
   lockPickRow($("#r-expected"), !repOk);
   ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !(repOk || solOk));
   $("#r-remark").disabled = !(repOk || solOk);
