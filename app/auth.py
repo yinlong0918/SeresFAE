@@ -120,6 +120,25 @@ def list_users() -> list:
     return [{"nickname": r["nickname"], "has_pin": bool(r["has_pin"]), "approved": bool(r["approved"])} for r in rows]
 
 
+def all_users() -> list:
+    with db() as conn:
+        rows = conn.execute("SELECT id, nickname, role, approved, pin_hash != '' AS has_pin, created_at FROM users ORDER BY id").fetchall()
+    return [{"id": r["id"], "nickname": r["nickname"], "role": r["role"] or "member",
+             "approved": bool(r["approved"]), "has_pin": bool(r["has_pin"]), "created_at": r["created_at"]} for r in rows]
+
+
+def set_role(user_id: int, role: str) -> None:
+    if role not in ("admin", "member"):
+        raise HTTPException(400, "角色只能是 admin / member")
+    with db() as conn:
+        if role == "member":
+            admins = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND id != ?", (user_id,)).fetchone()[0]
+            if admins == 0:
+                raise HTTPException(400, "至少保留一个管理员")
+        if conn.execute("UPDATE users SET role=? WHERE id=?", (role, user_id)).rowcount == 0:
+            raise HTTPException(404, "用户不存在")
+
+
 def pending_users() -> list:
     with db() as conn:
         rows = conn.execute("SELECT id, nickname, created_at FROM users WHERE approved=0 ORDER BY id").fetchall()

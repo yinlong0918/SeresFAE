@@ -61,6 +61,22 @@ def admin_reject(body: ApproveIn, admin=Depends(auth.admin_user)):
     return {"ok": True}
 
 
+@app.get("/api/admin/users")
+def admin_users(admin=Depends(auth.admin_user)):
+    return auth.all_users()
+
+
+class RoleIn(BaseModel):
+    user_id: int
+    role: str
+
+
+@app.post("/api/admin/role")
+def admin_role(body: RoleIn, admin=Depends(auth.admin_user)):
+    auth.set_role(body.user_id, body.role)
+    return {"ok": True}
+
+
 @app.post("/api/auth/login")
 def login(body: AuthIn, resp: Response):
     user = auth.verify(body.nickname, body.pin)

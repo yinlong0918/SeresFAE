@@ -53,7 +53,12 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .tbl .c-vno.none { color: #9ca3af; font-weight: 400; }
 .tbl .c-sym { min-width: 160px; max-width: 260px; line-height: 1.4; white-space: pre-wrap; }
 .tbl .c-date { white-space: nowrap; font-size: 12px; color: #6b7280; }
-.tbl .badge { font-size: 11px; padding: 2px 8px; }
+.tbl .badge { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+.tbl th:nth-child(3), .tbl td:nth-child(3) { white-space: nowrap; }
+
+/* 我的 */
+.me-row { display: flex; align-items: center; gap: 10px; }
+.me-name { font-size: 20px; font-weight: 700; }
 .detail-row td { background: #f8fafc; padding: 10px 14px; border-bottom: 2px solid #e5e7eb; }
 
 .card { background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }

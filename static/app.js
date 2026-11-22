@@ -13,7 +13,7 @@ async function api(path, opts = {}) {
 const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---------- 页面切换 ---------- */
-const TITLES = { records: "现场支持记录", quick: "记一笔", stats: "统计分析" };
+const TITLES = { records: "现场支持记录", quick: "记一笔", stats: "统计分析", me: "我的" };
 function showPage(p) {
   curPage = p;
   document.querySelectorAll(".page").forEach(el => el.hidden = true);
@@ -21,6 +21,7 @@ function showPage(p) {
   document.querySelectorAll(".tb").forEach(el => el.classList.toggle("active", el.dataset.page === p));
   $("#page-title").textContent = TITLES[p];
   if (p === "stats") loadStatsPage();
+  if (p === "me") loadMePage();
 }
 document.querySelectorAll(".tb").forEach(el => el.onclick = () => showPage(el.dataset.page));
 
@@ -84,38 +85,51 @@ async function enterMain(user) {
   $("#auth-view").hidden = true;
   $("#main-view").hidden = false;
   $("#me").textContent = user.display_name || user.nickname;
-  $("#btn-approve").hidden = user.role !== "admin";
   await Promise.all([loadChips(), loadRecords()]);
-  if (user.role === "admin") refreshPendingBadge();
 }
 
-/* ---------- 管理员审批 ---------- */
-async function refreshPendingBadge() {
-  const r = await api("/api/admin/pending");
-  const list = await r.json();
-  $("#btn-approve").textContent = list.length ? `⏳ 审批(${list.length})` : "⏳ 审批";
-}
-$("#btn-approve").onclick = async () => {
-  const r = await api("/api/admin/pending");
-  const list = await r.json();
-  $("#pending-list").innerHTML = list.length
-    ? list.map(u => `<div class="pend-row">
-        <span class="pend-name">${esc(u.nickname)}</span>
-        <span class="pend-time">${esc((u.created_at || "").slice(0, 16))}</span>
-        <button class="primary sm pend-ok" data-id="${u.id}">同意</button>
-        <button class="danger sm pend-no" data-id="${u.id}">拒绝</button>
+/* ---------- 我的页：账号 / 审批 / 成员管理 ---------- */
+async function loadMePage() {
+  const u = currentUser;
+  $("#me-name").textContent = u.display_name || u.nickname;
+  const badge = $("#me-role");
+  badge.textContent = u.role === "admin" ? "管理员" : "成员";
+  badge.className = "badge " + (u.role === "admin" ? "ok" : "wip");
+  const isAdmin = u.role === "admin";
+  $("#card-pending").hidden = !isAdmin;
+  $("#card-members").hidden = !isAdmin;
+  if (!isAdmin) return;
+  const [pend, users] = await Promise.all([
+    api("/api/admin/pending").then(r => r.json()),
+    api("/api/admin/users").then(r => r.json()),
+  ]);
+  $("#pending-list").innerHTML = pend.length
+    ? pend.map(x => `<div class="pend-row">
+        <span class="pend-name">${esc(x.nickname)}</span>
+        <button class="primary sm adm-approve" data-id="${x.id}">同意</button>
+        <button class="danger sm adm-reject" data-id="${x.id}">拒绝</button>
       </div>`).join("")
     : '<div class="empty">没有待审批的人</div>';
-  $("#approve-modal").hidden = false;
-  $("#pending-list").querySelectorAll(".pend-ok,.pend-no").forEach(el =>
+  $("#member-list").innerHTML = users.map(x => `<div class="pend-row">
+      <span class="pend-name">${esc(x.nickname)}${x.id === u.id ? "（我）" : ""}</span>
+      <span class="pend-time">${x.approved ? (x.role === "admin" ? "管理员" : "成员") + (x.has_pin ? "" : "·未设PIN") : "待审批"}</span>
+      ${x.approved && x.id !== u.id
+        ? `<button class="secondary sm adm-role" data-id="${x.id}" data-r="${x.role}">${x.role === "admin" ? "取消管理员" : "设为管理员"}</button>`
+        : ""}
+    </div>`).join("");
+  document.querySelectorAll(".adm-approve,.adm-reject").forEach(el =>
     el.onclick = async () => {
-      await api(`/api/admin/${el.classList.contains("pend-ok") ? "approve" : "reject"}`, { method: "POST", body: { user_id: +el.dataset.id } });
-      el.closest(".pend-row").remove();
-      refreshPendingBadge();
-      if (!$("#pending-list").children.length) $("#pending-list").innerHTML = '<div class="empty">没有待审批的人</div>';
+      await api(`/api/admin/${el.classList.contains("adm-approve") ? "approve" : "reject"}`, { method: "POST", body: { user_id: +el.dataset.id } });
+      loadMePage();
     });
-};
-$("#a-close").onclick = () => $("#approve-modal").hidden = true;
+  document.querySelectorAll(".adm-role").forEach(el =>
+    el.onclick = async () => {
+      const r = await api("/api/admin/role", { method: "POST", body: { user_id: +el.dataset.id, role: el.dataset.r === "admin" ? "member" : "admin" } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) alert(d.detail || "操作失败");
+      loadMePage();
+    });
+}
 
 $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 
@@ -247,11 +261,20 @@ $("#btn-quick-save").onclick = async () => {
 
 $("#btn-add-full").onclick = () => openModal(null);
 
-/* 语音输入：按住说话（支持 SpeechRecognition 的环境） */
+/* 语音输入：按住说话；不支持的环境按下提示 */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SR) {
+{
   const btn = $("#btn-voice");
   btn.hidden = false;
+  if (!SR) {
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      $("#voice-tip").innerHTML = "⚠️ 这个浏览器不支持语音接口，请点输入框后用<b>键盘上的话筒键</b>说话";
+    });
+  }
+}
+if (SR) {
+  const btn = $("#btn-voice");
   let rec = null, listening = false;
   const stop = () => { if (listening) rec.stop(); };
   const start = e => {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=7">
+<link rel="stylesheet" href="/static/style.css?v=8">
 </head>
 <body>
 
@@ -29,10 +29,7 @@
       <h1 id="page-title">现场支持记录</h1>
       <span id="me" class="muted"></span>
     </div>
-    <div>
-      <button id="btn-approve" class="ghost sm" hidden>⏳ 审批</button>
-      <button id="btn-logout" class="ghost sm">退出</button>
-    </div>
+    <div></div>
   </header>
 
   <!-- 页1：历史记录 -->
@@ -67,23 +64,35 @@
     <div id="stats-body" class="stats-body"></div>
   </div>
 
+  <!-- 页4：我的 -->
+  <div id="page-me" class="page" hidden>
+    <div class="stats-body">
+      <div class="stat-card">
+        <h3>当前账号</h3>
+        <div class="me-row">
+          <span id="me-name" class="me-name"></span>
+          <span id="me-role" class="badge"></span>
+        </div>
+        <button id="btn-logout" class="danger block" style="margin-top:12px">退出登录</button>
+      </div>
+      <div class="stat-card" id="card-pending" hidden>
+        <h3>待审批的新用户</h3>
+        <div id="pending-list"></div>
+      </div>
+      <div class="stat-card" id="card-members" hidden>
+        <h3>成员管理</h3>
+        <div id="member-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 底部导航 -->
   <nav class="tabbar">
     <button class="tb active" data-page="records"><span class="ti">📋</span>记录</button>
     <button class="tb tb-add" data-page="quick"><span class="ti">✏️</span>记一笔</button>
     <button class="tb" data-page="stats"><span class="ti">📊</span>统计</button>
+    <button class="tb" data-page="me"><span class="ti">👤</span>我的</button>
   </nav>
-</div>
-
-<!-- 审批弹层 -->
-<div id="approve-modal" class="modal" hidden>
-  <div class="sheet">
-    <div class="sheet-head">
-      <h2>新用户审批</h2>
-      <button id="a-close" class="ghost">✕</button>
-    </div>
-    <div id="pending-list"></div>
-  </div>
 </div>
 
 <!-- 编辑弹层 -->
@@ -118,6 +127,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>
