@@ -86,6 +86,16 @@ async function enterMain(user) {
   $("#main-view").hidden = false;
   $("#me").textContent = user.display_name || user.nickname;
   await Promise.all([loadChips(), loadRecords()]);
+  if (user.role === "admin") refreshPendingBadge();
+}
+
+function updatePendingBadge(n) {
+  const b = $("#me-badge");
+  b.hidden = !n;
+  b.textContent = n;
+}
+async function refreshPendingBadge() {
+  try { updatePendingBadge((await api("/api/admin/pending").then(r => r.json())).length); } catch (_) {}
 }
 
 /* ---------- 我的页：账号 / 审批 / 成员管理 ---------- */
@@ -99,10 +109,17 @@ async function loadMePage() {
   $("#card-pending").hidden = !isAdmin;
   $("#card-members").hidden = !isAdmin;
   if (!isAdmin) return;
-  const [pend, users] = await Promise.all([
-    api("/api/admin/pending").then(r => r.json()),
-    api("/api/admin/users").then(r => r.json()),
-  ]);
+  let pend, users;
+  try {
+    [pend, users] = await Promise.all([
+      api("/api/admin/pending").then(r => r.json()),
+      api("/api/admin/users").then(r => r.json()),
+    ]);
+  } catch (e) {
+    $("#pending-list").innerHTML = '<div class="load-err">加载失败，下拉刷新或重新进入本页</div>';
+    return;
+  }
+  updatePendingBadge(pend.length);
   $("#pending-list").innerHTML = pend.length
     ? pend.map(x => `<div class="pend-row">
         <span class="pend-name">${esc(x.nickname)}</span>

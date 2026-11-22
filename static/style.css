@@ -59,6 +59,9 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 /* 我的 */
 .me-row { display: flex; align-items: center; gap: 10px; }
 .me-name { font-size: 20px; font-weight: 700; }
+.ti { position: relative; }
+.me-badge { position: absolute; top: -4px; right: -14px; background: #dc2626; color: #fff; font-size: 10px; min-width: 16px; height: 16px; line-height: 16px; border-radius: 999px; padding: 0 4px; }
+.load-err { color: #dc2626; font-size: 13px; padding: 8px 0; }
 .detail-row td { background: #f8fafc; padding: 10px 14px; border-bottom: 2px solid #e5e7eb; }
 
 .card { background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
