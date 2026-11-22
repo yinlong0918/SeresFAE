@@ -214,7 +214,13 @@ async function loadUserChips() {
   $("#user-chips").innerHTML = users.map(u =>
     `<button class="uchip ${u.approved ? "" : "uchip-pending"}" data-n="${esc(u.nickname)}">${esc(u.nickname)}${u.approved ? (u.has_pin ? " 🔒" : "") : " ⏳"}</button>`).join("");
   $("#user-chips").querySelectorAll(".uchip").forEach(el =>
-    el.onclick = () => { $("#f-nickname").value = el.dataset.n; doAuth(); });
+    el.onclick = () => {
+      $("#f-nickname").value = el.dataset.n;
+      $("#f-pin").hidden = false;
+      $("#f-pin").value = "";
+      $("#f-pin").focus();        // 必须在点击手势内同步聚焦，手机才会弹数字键盘
+      doAuth();
+    });
 }
 
 let authStep = "login";                       // login | activate | register
@@ -225,7 +231,7 @@ function setAuthStep(step, nickname) {
   $("#f-pin").placeholder = step === "login" ? "输入你的PIN" : "设置一个PIN（4-8位数字）";
   $("#btn-auth").textContent = step === "login" ? "进入" : "设好PIN，进入";
   $("#auth-msg").textContent = step === "login"
-    ? "PIN 不对，重新输入"
+    ? "请输入PIN"
     : `「${nickname}」${step === "activate" ? "首次使用" : "新加入"}，设个PIN以后用它登录`;
   setTimeout(() => $("#f-pin").focus(), 50);
 }
