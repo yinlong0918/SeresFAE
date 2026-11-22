@@ -804,7 +804,7 @@ function openModal(r) {
   ["#r-vehicle", "#r-symptom", "#r-owner", "#r-expected", "#r-date", "#r-status"]
     .forEach(s => $(s).disabled = !repOk);
   document.querySelectorAll('.member-pick').forEach(s => s.disabled = !repOk);
-  ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !solOk);
+  ["#r-cause", "#r-action"].forEach(s => $(s).disabled = !(repOk || solOk));
   $("#r-remark").disabled = !(repOk || solOk);
   $("#r-remark").value = r?.remark || "";
   $("#r-date").value = r?.report_date

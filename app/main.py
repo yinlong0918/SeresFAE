@@ -307,7 +307,7 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         denied = [
             label for k, label, _ in changed
             if not is_admin and (
-                (k in SOLVER_FIELDS and not is_solver) or
+                (k in SOLVER_FIELDS and not (is_solver or is_reporter)) or
                 (k == "remark" and not (is_reporter or is_solver)) or
                 (k not in SOLVER_FIELDS and k != "remark" and not is_reporter)
             )
