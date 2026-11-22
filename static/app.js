@@ -369,7 +369,9 @@ async function loadMePage() {
     });
 }
 
-$("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
+const doLogout = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
+$("#btn-logout").onclick = doLogout;
+$("#btn-quit").onclick = doLogout;
 
 /* ---------- 更改记录 ---------- */
 async function loadChanges() {

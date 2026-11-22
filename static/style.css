@@ -81,6 +81,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .num.log-n { color: #64748b; }
 
 /* 刷新 */
+.bar-btns { display: flex; gap: 8px; align-items: center; }
 .ref-btn { font-size: 22px; width: 42px; height: 42px; border-radius: 10px; }
 .ref-btn.spin { animation: refspin .6s linear; }
 @keyframes refspin { to { transform: rotate(360deg); } }
