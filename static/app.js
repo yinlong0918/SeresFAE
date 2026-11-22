@@ -987,6 +987,8 @@ if (SR) {
   };
   const start = () => {
     const token = ++voiceToken;
+    const stale = rec;
+    if (stale) try { stale.stop(); } catch (_) {}
     rec = new SR();
     wantListening = true;
     setUI(true);
@@ -1010,8 +1012,10 @@ if (SR) {
       if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(ev.error))
         stop("⚠️ 语音识别失败：" + ev.error);
     };
-    rec.onend = () => {
-      if (!wantListening || token !== voiceToken) { rec = null; return; }
+    rec.onend = ev => {
+      if (rec !== ev.target) return;   // 已被新会话顶替的旧对象，不碰全局状态
+      rec = null;
+      if (!wantListening || token !== voiceToken) return;
       // 停顿会结束本轮（手机端尤其明显）；iOS 上旧对象无法重启，换新实例继续听
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
       sessionSegs = [];
