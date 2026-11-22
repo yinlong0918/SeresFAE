@@ -147,6 +147,14 @@ button:disabled { opacity: .45; }
 
 /* 统计 */
 .stats-body { padding: 14px; }
+#page-stats .stats-body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+#page-stats .stat-card { margin-bottom: 0; min-width: 0; padding: 12px; }
+#page-stats .stat-card.wide { grid-column: 1 / -1; }
+#page-stats .stat-card:not(.wide) h3 { font-size: 13px; margin-bottom: 8px; }
+#page-stats .stat-card:not(.wide) .bar-row { font-size: 12px; margin-bottom: 6px; }
+#page-stats .stat-card:not(.wide) .bl { width: 4.6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#page-stats .stat-card:not(.wide) .bt { height: 13px; }
+#page-stats .stat-card:not(.wide) .bc { width: 2em; font-size: 12px; }
 .stat-card { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
 .stat-card h3 { font-size: 15px; color: #374151; margin-bottom: 10px; }
 .big-nums { display: flex; gap: 10px; }

@@ -542,14 +542,14 @@ async function loadStatsPage() {
   const ok = s.by_status["已解决"] || 0, wip = s.by_status["处理中"] || 0, logged = s.by_status["已记录"] || 0;
   const rate = s.total ? Math.round(ok / s.total * 100) : 0;
   $("#stats-body").innerHTML = `
-    <div class="stat-card"><h3>总览</h3>
+    <div class="stat-card wide"><h3>总览</h3>
       <div class="big-nums">
         <div class="bn"><div class="num">${s.total}</div><div class="lb">总记录</div></div>
         <div class="bn"><div class="num">${rate}%</div><div class="lb">解决率</div></div>
       </div>
       ${donut(["已记录", "处理中", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
     </div>
-    <div class="stat-card"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
+    <div class="stat-card wide"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>按记录人</h3>${bars(s.by_owner, "#38bdf8")}</div>
