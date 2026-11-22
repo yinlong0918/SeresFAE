@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records";
+let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records", currentUser = null;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, {
@@ -80,6 +80,7 @@ $("#f-pin").hidden = true;
 function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; loadUserChips(); }
 
 async function enterMain(user) {
+  currentUser = user;
   $("#auth-view").hidden = true;
   $("#main-view").hidden = false;
   $("#me").textContent = user.display_name || user.nickname;
@@ -150,7 +151,7 @@ function renderList() {
         <span class="badge ${r.status === "已解决" ? "ok" : "wip"}">${esc(r.status)}</span>
       </div>
       <div class="sym">${esc(r.symptom)}</div>
-      ${open ? `<div class="detail">${row("原因", r.cause)}${row("措施", r.action)}${row("责任人", r.owner)}${row("备注", r.remark)}</div>` : ""}
+      ${open ? `<div class="detail">${row("原因", r.cause)}${row("措施", r.action)}${row("输入人", r.owner)}${row("备注", r.remark)}</div>` : ""}
       <div class="meta">
         <span>${esc(r.reporter) || ""}${open && r.report_date ? " · " + esc(r.report_date) : ""}</span>
         ${open ? `<a href="#" class="edit" data-id="${r.id}">编辑 ›</a>` : ""}
@@ -212,30 +213,35 @@ $("#btn-quick-save").onclick = async () => {
 
 $("#btn-add-full").onclick = () => openModal(null);
 
-/* 语音输入（支持 SpeechRecognition 的环境显示麦克风按钮） */
+/* 语音输入：按住说话（支持 SpeechRecognition 的环境） */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
   const btn = $("#btn-voice");
   btn.hidden = false;
   let rec = null, listening = false;
-  btn.onclick = () => {
-    if (listening) { rec.stop(); return; }
+  const stop = () => { if (listening) rec.stop(); };
+  const start = e => {
+    e.preventDefault();
+    if (listening) return;
     rec = new SR();
     rec.lang = "zh-CN"; rec.continuous = true; rec.interimResults = true;
-    rec.onresult = e => {
+    rec.onresult = ev => {
       let s = "";
-      for (const x of e.results) s += x[0].transcript;
-      if (e.results[e.results.length - 1].isFinal) {
+      for (const x of ev.results) s += x[0].transcript;
+      if (ev.results[ev.results.length - 1].isFinal) {
         const ta = $("#quick-text");
         ta.value = (ta.value ? ta.value.replace(/\n?$/, "\n") : "") + s.trim();
         previewQuick();
       }
     };
-    rec.onend = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤"; };
-    rec.onerror = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤"; };
-    rec.start();
-    listening = true; btn.classList.add("rec"); btn.textContent = "⏹";
+    const end = () => { listening = false; btn.classList.remove("rec"); btn.textContent = "🎤 按住 说话"; };
+    rec.onend = end; rec.onerror = end;
+    try { rec.start(); listening = true; btn.classList.add("rec"); btn.textContent = "🔴 松开 结束"; } catch (_) {}
   };
+  btn.addEventListener("pointerdown", start);
+  btn.addEventListener("pointerup", stop);
+  btn.addEventListener("pointercancel", stop);
+  btn.addEventListener("pointerleave", stop);
 }
 
 /* ---------- 统计页 ---------- */
@@ -308,6 +314,29 @@ $("#r-symptom").addEventListener("input", () => {
 });
 $("#r-symptom").addEventListener("focusout", () => setTimeout(() => $("#sim-list").hidden = true, 200));
 
+/* 原因/措施：历史值模糊联想，点一下直接填入 */
+function attachSuggest(fieldSel, listSel, field) {
+  let d;
+  $(fieldSel).addEventListener("input", () => {
+    clearTimeout(d);
+    d = setTimeout(async () => {
+      const q = $(fieldSel).value;
+      if (!q.trim()) { $(listSel).hidden = true; return; }
+      const r = await api(`/api/suggest?field=${field}&q=${encodeURIComponent(q)}`);
+      const items = await r.json();
+      if (!items.length || (items.length === 1 && items[0] === q)) { $(listSel).hidden = true; return; }
+      $(listSel).hidden = false;
+      $(listSel).innerHTML = `<div class="sim-head">输入过的${{cause:"原因",action:"措施"}[field] || ""}</div>` +
+        items.map((v, i) => `<button type="button" class="sim-item" data-i="${i}"><span class="s-sym">${esc(v).slice(0, 80)}</span></button>`).join("");
+      $(listSel).querySelectorAll(".sim-item").forEach(el =>
+        el.onclick = () => { $(fieldSel).value = items[+el.dataset.i]; $(listSel).hidden = true; });
+    }, 300);
+  });
+  $(fieldSel).addEventListener("focusout", () => setTimeout(() => $(listSel).hidden = true, 200));
+}
+attachSuggest("#r-cause", "#sim-cause", "cause");
+attachSuggest("#r-action", "#sim-action", "action");
+
 /* ---------- 编辑弹层 ---------- */
 function openModal(r) {
   editingId = r ? r.id : null;
@@ -317,7 +346,7 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  $("#r-owner").value = r?.owner || "";
+  $("#r-owner").value = r?.owner ?? (currentUser?.display_name || currentUser?.nickname || "");
   $("#r-status").value = r?.status || "处理中";
   $("#r-remark").value = r?.remark || "";
   $("#r-date").value = r?.report_date || new Date().toISOString().slice(0, 10);

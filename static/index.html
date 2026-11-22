@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=5">
+<link rel="stylesheet" href="/static/style.css?v=6">
 </head>
 <body>
 
@@ -51,9 +51,9 @@
       <div class="quick-hint">像发微信一样记：车编号 + 现象 + 怎么处理，一段话就行</div>
       <div class="ta-wrap">
         <textarea id="quick-text" rows="6" placeholder="例如：&#10;174080 右侧不投图，标定不过&#10;换迎宾场景修复，已解决"></textarea>
-        <button id="btn-voice" class="voice-btn" title="语音输入" hidden>🎤</button>
       </div>
-      <div id="voice-tip" class="voice-tip">💡 语音输入：点输入框，用手机键盘上的 <b>话筒键</b> 直接说</div>
+      <button id="btn-voice" class="voice-hold" hidden>🎤 按住 说话</button>
+      <div id="voice-tip" class="voice-tip">💡 也可以点输入框，用手机键盘上的 <b>话筒键</b> 直接说</div>
       <div id="quick-preview" class="quick-preview" hidden></div>
       <button id="btn-quick-save" class="primary block" disabled>保存记录</button>
       <div id="quick-msg" class="msg ok-msg"></div>
@@ -97,9 +97,11 @@
     <label>故障现象<textarea id="r-symptom" rows="2" required enterkeyhint="next"></textarea></label>
     <div id="sim-list" class="sim-list" hidden></div>
     <label>原因分析<textarea id="r-cause" rows="2" enterkeyhint="next"></textarea></label>
+    <div id="sim-cause" class="sim-list" hidden></div>
     <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
+    <div id="sim-action" class="sim-list" hidden></div>
     <div class="grid2">
-      <label>责任人<input id="r-owner" enterkeyhint="next"></label>
+      <label>输入人<input id="r-owner" enterkeyhint="next"></label>
       <label>状态
         <select id="r-status" enterkeyhint="next">
           <option>处理中</option>
@@ -116,6 +118,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=5"></script>
+<script src="/static/app.js?v=6"></script>
 </body>
 </html>

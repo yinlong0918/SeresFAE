@@ -184,6 +184,33 @@ def similar(text: str = "", user=Depends(auth.current_user)):
     return [dict(r) for _, r in scored[:6]]
 
 
+SUGGEST_COLS = {"symptom": "symptom", "cause": "cause", "action": "action", "owner": "owner"}
+
+
+@app.get("/api/suggest")
+def suggest(field: str, q: str = "", user=Depends(auth.current_user)):
+    """某字段历史值的模糊联想：按关键词命中数排序，返回去重后的前6条。"""
+    col = SUGGEST_COLS.get(field)
+    if not col:
+        raise HTTPException(400, "bad field")
+    import re
+    kws = set()
+    for t in re.findall(r"[0-9a-zA-Z]+|[一-鿿]{2,}", q or ""):
+        kws.add(t)
+        if re.fullmatch(r"[一-鿿]{3,}", t):
+            kws.update(t[i:i + 2] for i in range(len(t) - 1))
+    with db.db() as conn:
+        rows = conn.execute(f"SELECT DISTINCT {col} v FROM records WHERE {col} != ''").fetchall()
+    items = []
+    for r in rows:
+        v = r["v"]
+        score = sum(1 for kw in kws if kw in v) if kws else 1
+        if score:
+            items.append((score, v))
+    items.sort(key=lambda x: (-x[0], len(x[1])))
+    return [v for _, v in items[:6]]
+
+
 @app.get("/api/stats")
 def stats(user=Depends(auth.current_user)):
     with db.db() as conn:
