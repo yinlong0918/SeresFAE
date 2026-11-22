@@ -192,6 +192,7 @@ function renderDevChips() {
     const d = _devStore(); delete d[el.dataset.x];
     localStorage.setItem("fae_dev", JSON.stringify(d));
     renderDevChips();
+    loadUserChips();
   });
 }
 async function deviceLogin(nickname) {
@@ -202,6 +203,7 @@ async function deviceLogin(nickname) {
   delete dev[nickname];
   localStorage.setItem("fae_dev", JSON.stringify(dev));
   renderDevChips();
+  loadUserChips();
   $("#auth-msg").textContent = "本机凭证已失效，请输PIN登录";
 }
 
