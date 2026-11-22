@@ -377,7 +377,7 @@ async function loadMePage() {
 
 const doLogout = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 $("#btn-logout").onclick = doLogout;
-$("#btn-quit").onclick = doLogout;
+$("#btn-quit").onclick = async () => { if (confirm("确定退出登录？")) doLogout(); };
 
 /* ---------- 更改记录 ---------- */
 async function loadChanges() {
