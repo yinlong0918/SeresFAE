@@ -847,6 +847,19 @@ function openModal(r) {
 $("#m-close").onclick = () => $("#modal").hidden = true;
 $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = true; };
 
+function toast(msg, ok = true) {
+  let t = $("#toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.className = "toast show" + (ok ? "" : " err");
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
 $("#m-save").onclick = async () => {
   const body = {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
@@ -858,11 +871,12 @@ $("#m-save").onclick = async () => {
   const r = editingId
     ? await api(`/api/records/${editingId}`, { method: "PUT", body })
     : await api("/api/records", { method: "POST", body });
-  if (!r.ok) { alert("保存失败"); return; }
+  if (!r.ok) { toast("保存失败", false); return; }
   const rec = await r.json();
   if (pendingPhotos.length) await uploadPendingPhotos(rec.id);
   $("#modal").hidden = true;
   await Promise.all([loadChips(), loadRecords()]);
+  toast("已保存");
 };
 
 $("#m-del").onclick = async () => {
