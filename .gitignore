@@ -2,3 +2,5 @@ data/
 __pycache__/
 *.pyc
 .venv/
+cert.pem
+key.pem
