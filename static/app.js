@@ -407,10 +407,12 @@ async function loadChanges() {
     sel.innerHTML = '<option value="">全部成员</option>' +
       d.users.map(u => `<option ${u === cur ? "selected" : ""}>${esc(u)}</option>`).join("");
     $("#chg-list").innerHTML = d.items.length ? d.items.map(c => {
-      const ref = c.symptom != null
-        ? `<span class="chg-ref">${esc(c.vehicle_no || "无车号")} ${esc((c.symptom || "").slice(0, 14))}</span>`
-        : `<span class="chg-ref">#${c.record_id}（已删除）</span>`;
-      const diff = c.field === "新增" ? `新增记录 ${esc(c.new_value)}`
+      const ref = c.field === "登录" ? ""
+        : c.symptom != null
+          ? `<span class="chg-ref">${esc(c.vehicle_no || "无车号")} ${esc((c.symptom || "").slice(0, 14))}</span>`
+          : `<span class="chg-ref">#${c.record_id}（已删除）</span>`;
+      const diff = c.field === "登录" ? `登录系统（${esc(c.new_value)}）`
+        : c.field === "新增" ? `新增记录 ${esc(c.new_value)}`
         : c.field === "删除" ? `删除记录 ${esc(c.old_value)}`
         : `${esc(c.field)}：<b>${esc(c.old_value) || "空"}</b> → <b>${esc(c.new_value) || "空"}</b>`;
       return `<div class="chg-row" data-rid="${c.record_id}" data-cid="${c.id}">

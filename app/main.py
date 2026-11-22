@@ -78,9 +78,18 @@ def admin_role(body: RoleIn, admin=Depends(auth.admin_user)):
     return {"ok": True}
 
 
+def _log_login(user: dict, method: str):
+    """登录事件进更改记录（record_id=0 占位）。"""
+    with db.db() as conn:
+        conn.execute(
+            "INSERT INTO record_changes (record_id, user_id, user_name, field, new_value) VALUES (0,?,?,?,?)",
+            (user["id"], user.get("display_name") or user.get("nickname") or "", "登录", method))
+
+
 @app.post("/api/auth/login")
 def login(body: AuthIn, resp: Response):
     user = auth.verify(body.nickname, body.pin)
+    _log_login(user, "PIN")
     user["device_token"] = auth.issue_device_token(user["id"])
     resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
     return user
@@ -89,6 +98,7 @@ def login(body: AuthIn, resp: Response):
 @app.post("/api/auth/activate")
 def activate(body: AuthIn, resp: Response):
     user = auth.set_pin(body.nickname, body.pin)
+    _log_login(user, "首次设PIN")
     user["device_token"] = auth.issue_device_token(user["id"])
     resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
     return user
@@ -102,6 +112,7 @@ class DeviceIn(BaseModel):
 def device_login(body: DeviceIn, resp: Response):
     """本机记住的账号免PIN登录：设备凭证换会话。"""
     user = auth.user_by_device_token(body.token)
+    _log_login(user, "免密")
     resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
     return user
 

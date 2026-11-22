@@ -72,6 +72,14 @@ def verify(nickname: str, pin: str) -> dict:
     status, msg = 401, "PIN 错误或未输入"
     with db() as conn:
         row = conn.execute("SELECT * FROM users WHERE nickname=?", (nickname.strip(),)).fetchone()
+        if not row and nickname.strip().isascii() and nickname.strip().isalpha():
+            # 输入的是纯字母 → 按拼音首字母匹配；唯一命中即视为该人
+            hits = [r["nickname"] for r in conn.execute("SELECT nickname FROM users").fetchall()
+                    if name_initials(r["nickname"]) == nickname.strip().upper()]
+            if len(hits) == 1:
+                row = conn.execute("SELECT * FROM users WHERE nickname=?", (hits[0],)).fetchone()
+            elif len(hits) > 1:
+                raise HTTPException(400, "这个首字母对应多个人，请输入完整昵称")
         if not row:
             raise HTTPException(404, "没有这个人，请确认昵称或注册")
         if not row["approved"]:
