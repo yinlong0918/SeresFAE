@@ -688,12 +688,16 @@ async function openScanner(onCode) {
   const ov = $("#scan-overlay"), video = $("#scan-video");
   try {
     if (typeof ZXing === "undefined" || !navigator.mediaDevices?.getUserMedia) throw 0;
-    scanReader = new ZXing.BrowserMultiFormatReader();
-    const devices = await scanReader.listVideoInputDevices();
-    if (!devices.length) throw 0;
-    const back = devices.find(d => /back|rear|environment|wide|后/i.test(d.label)) || devices[devices.length - 1];
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    scanReader = new ZXing.BrowserMultiFormatReader(hints, 300);
     ov.hidden = false;
-    const res = await scanReader.decodeOnceFromVideoDevice(back.deviceId, video);
+    const res = await scanReader.decodeOnceFromConstraints({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    }, video);
+    if (!scanCb) return;   // 用户已取消
+    closeScanner();
     closeScanner();
     const code = (res?.getText() || "").trim();
     if (code) scanCb && scanCb(code); else toast("没识别到条码", false);
