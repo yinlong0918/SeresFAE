@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=16">
+<link rel="stylesheet" href="/static/style.css?v=17">
 </head>
 <body>
 
@@ -120,10 +120,19 @@
     <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
     <div id="sim-action" class="sim-list" hidden></div>
     <div class="grid2">
-      <label>解决人<input id="r-owner" list="member-opts" enterkeyhint="next"></label>
-      <label>期望解决人<input id="r-expected" list="member-opts" placeholder="可输入或选择" enterkeyhint="next"></label>
+      <label>记录人
+        <div class="pickrow">
+          <select class="member-pick" data-target="#r-owner"><option value="">选择成员</option></select>
+          <input id="r-owner" enterkeyhint="next">
+        </div>
+      </label>
+      <label>期望解决人
+        <div class="pickrow">
+          <select class="member-pick" data-target="#r-expected"><option value="">选择成员</option></select>
+          <input id="r-expected" placeholder="或输入新名字" enterkeyhint="next">
+        </div>
+      </label>
     </div>
-    <datalist id="member-opts"></datalist>
     <label>状态
       <select id="r-status" enterkeyhint="next">
         <option>已记录</option>
@@ -140,6 +149,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=16"></script>
+<script src="/static/app.js?v=17"></script>
 </body>
 </html>

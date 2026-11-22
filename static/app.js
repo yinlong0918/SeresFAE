@@ -136,9 +136,19 @@ async function enterMain(user) {
   $("#me").textContent = user.display_name || user.nickname;
   await Promise.all([loadChips(), loadRecords()]);
   if (user.role === "admin") refreshPendingBadge();
-  fetch("/api/auth/users").then(r => r.json()).then(us =>
-    $("#member-opts").innerHTML = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">`).join(""));
+  fetch("/api/auth/users").then(r => r.json()).then(us => {
+    const opts = us.filter(u => u.approved).map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}</option>`).join("");
+    document.querySelectorAll(".member-pick").forEach(sel =>
+      sel.innerHTML = '<option value="">选择成员</option>' + opts + '<option value="__new">＋手动输入</option>');
+  });
 }
+document.querySelectorAll(".member-pick").forEach(sel =>
+  sel.onchange = () => {
+    const t = $(sel.dataset.target);
+    if (sel.value === "__new") { t.value = ""; t.focus(); }
+    else if (sel.value) t.value = sel.value;
+    sel.value = "";
+  });
 
 function updatePendingBadge(n) {
   const b = $("#me-badge");
@@ -260,8 +270,8 @@ const COLS = [
   { k: "vehicle_no", label: "车编号" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
-  { k: "owner", label: "解决人" },
-  { k: "reporter", label: "记录人" },
+  { k: "owner", label: "记录人" },
+  { k: "reporter", label: "提报人" },
   { k: "report_date", label: "日期" },
 ];
 const STATUSES = ["已记录", "处理中", "已解决"];
@@ -302,7 +312,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
-        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("记录人", r.owner)}${row("期望解决人", r.expected_owner)}${row("提报人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
       </div>
       <div class="meta"><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
     </td></tr>`;
@@ -428,6 +438,40 @@ function bars(items, color) {
      <span class="bc">${i.count}</span></div>`).join("");
 }
 
+const STATUS_COLORS = { "已解决": "#22c55e", "处理中": "#f59e0b", "已记录": "#94a3b8" };
+function donut(parts) {
+  const total = parts.reduce((s, p) => s + p.count, 0) || 1;
+  const R = 54, C = 2 * Math.PI * R;
+  let off = C * 0.25;
+  const segs = parts.filter(p => p.count).map(p => {
+    const len = p.count / total * C;
+    const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p.color}" stroke-width="24"
+      stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`;
+    off += len;
+    return s;
+  }).join("");
+  const legend = parts.map(p =>
+    `<div class="dg-l"><i style="background:${p.color}"></i>${p.label} <b>${p.count}</b></div>`).join("");
+  return `<div class="dg-wrap"><svg viewBox="0 0 140 140" width="130" height="130">${segs}
+    <text x="70" y="66" text-anchor="middle" font-size="24" font-weight="700" fill="#111827">${total}</text>
+    <text x="70" y="84" text-anchor="middle" font-size="11" fill="#9ca3af">总记录</text></svg>
+    <div class="dg-legend">${legend}</div></div>`;
+}
+function stackedDaily(items) {
+  const days = {};
+  items.forEach(i => { (days[i.d] = days[i.d] || {})[i.status] = i.n; });
+  const keys = Object.keys(days).sort();
+  const max = Math.max(...keys.map(d => Object.values(days[d]).reduce((a, b) => a + b, 0)), 1);
+  return keys.map(d => {
+    const total = Object.values(days[d]).reduce((a, b) => a + b, 0);
+    const segs = ["已记录", "处理中", "已解决"].filter(s => days[d][s]).map(s =>
+      `<span class="sb-seg" style="width:${(days[d][s] / max * 100).toFixed(1)}%;background:${STATUS_COLORS[s]}"></span>`).join("");
+    return `<div class="sb-row"><span class="sb-d">${d.slice(5)}</span><span class="sb-bar">${segs}</span><span class="sb-n">${total}</span></div>`;
+  }).join("") +
+  `<div class="dg-legend" style="margin-top:8px">${Object.keys(STATUS_COLORS).map(s =>
+    `<div class="dg-l"><i style="background:${STATUS_COLORS[s]}"></i>${s}</div>`).join("")}</div>`;
+}
+
 async function loadStatsPage() {
   const r = await api("/api/stats");
   const s = await r.json();
@@ -437,16 +481,16 @@ async function loadStatsPage() {
     <div class="stat-card"><h3>总览</h3>
       <div class="big-nums">
         <div class="bn"><div class="num">${s.total}</div><div class="lb">总记录</div></div>
-        <div class="bn"><div class="num log-n">${logged}</div><div class="lb">已记录</div></div>
-        <div class="bn"><div class="num wip">${wip}</div><div class="lb">处理中</div></div>
-        <div class="bn"><div class="num ok">${ok}</div><div class="lb">已解决</div></div>
         <div class="bn"><div class="num">${rate}%</div><div class="lb">解决率</div></div>
       </div>
+      ${donut(["已记录", "处理中", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
     </div>
+    <div class="stat-card"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
-    <div class="stat-card"><h3>按日期</h3>${bars(s.by_date.map(d => ({ label: d.date.slice(5), count: d.count })), "#a78bfa")}</div>
-    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24")}</div>`;
+    <div class="stat-card"><h3>按记录人</h3>${bars(s.by_owner, "#38bdf8")}</div>
+    <div class="stat-card"><h3>按提报人</h3>${bars(s.by_reporter, "#fbbf24")}</div>
+    <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6")}</div>`;
 }
 
 /* ---------- 编辑弹层：回车跳下一项 + 相似历史 ---------- */

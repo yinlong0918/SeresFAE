@@ -85,6 +85,20 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .status-sel { font-size: 13px; border: none; border-radius: 999px; padding: 4px 6px; max-width: 92px; appearance: auto; }
 .status-sel:focus { outline: 2px solid #93c5fd; }
 
+/* 成员选择 + 统计图形 */
+.pickrow { display: flex; gap: 8px; }
+.pickrow select { width: 96px; flex: none; font-size: 13px; padding: 8px 4px; border: 1px solid #d1d5db; border-radius: 8px; }
+.pickrow input { flex: 1; min-width: 0; }
+.dg-wrap { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
+.dg-legend { display: flex; flex-direction: column; gap: 6px; }
+.dg-l { font-size: 13px; color: #374151; display: flex; align-items: center; gap: 6px; }
+.dg-l i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.sb-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.sb-d { width: 44px; flex: none; font-size: 12px; color: #6b7280; }
+.sb-bar { flex: 1; display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #f3f4f6; }
+.sb-seg { display: block; height: 100%; }
+.sb-n { width: 30px; flex: none; font-size: 12px; font-weight: 700; text-align: right; }
+
 /* 更改记录 */
 .chg-filters { display: flex; gap: 8px; margin: 4px 0 10px; }
 .chg-filters select, .chg-filters input { flex: 1; min-width: 0; font-size: 14px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }

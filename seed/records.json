@@ -357,7 +357,7 @@
   },
   {
    "vehicle_no": "170469",
-   "symptom": "左侧不出图，调试光一个点",
+   "symptom": "左侧不投图，调试光一个点",
    "cause": "左侧16pin线没插",
    "action": "拆前保看16pin针，拆左扫描器看编号",
    "owner": "王偌涵",
@@ -489,7 +489,7 @@
   },
   {
    "vehicle_no": "174658",
-   "symptom": "不出图，连接不到上位机，FPGA也进不了",
+   "symptom": "不投图，连接不到上位机，FPGA也进不了",
    "cause": "",
    "action": "更换主机",
    "owner": "",
@@ -1095,7 +1095,7 @@
   },
   {
    "vehicle_no": "177151",
-   "symptom": "不出图",
+   "symptom": "不投图",
    "cause": "",
    "action": "五步调节",
    "owner": "张敬国",

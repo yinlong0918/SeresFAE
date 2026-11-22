@@ -230,8 +230,15 @@ def stats(user=Depends(auth.current_user)):
                        conn.execute("SELECT reporter, COUNT(*) FROM records GROUP BY reporter ORDER BY 2 DESC").fetchall()]
         by_date = [{"date": k, "count": v} for k, v in
                    conn.execute("SELECT substr(report_date,1,10), COUNT(*) FROM records WHERE report_date != '' GROUP BY 1 ORDER BY 1").fetchall()]
+        by_owner = [{"label": k or "未定", "count": v} for k, v in
+                    conn.execute("SELECT owner, COUNT(*) FROM records GROUP BY owner ORDER BY 2 DESC").fetchall()]
+        by_vehicle = [{"label": k, "count": v} for k, v in
+                      conn.execute("SELECT vehicle_no, COUNT(*) FROM records WHERE vehicle_no != '' GROUP BY vehicle_no ORDER BY 2 DESC, 1 LIMIT 10").fetchall()]
+        daily_status = [dict(r) for r in conn.execute(
+            "SELECT substr(report_date,1,10) d, status, COUNT(*) n FROM records WHERE report_date != '' GROUP BY d, status").fetchall()]
     return {
         "total": len(rows), "by_status": by_status, "by_reporter": by_reporter, "by_date": by_date,
+        "by_owner": by_owner, "by_vehicle": by_vehicle, "daily_status": daily_status,
         "categories": _count_kw(rows, ("symptom", "cause"), CATS),
         "actions": _count_kw(rows, ("action", "remark"), ACTS),
     }
@@ -254,7 +261,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
 
 
 FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
-                "owner": "解决人", "expected_owner": "期望解决人", "status": "状态", "remark": "备注",
+                "owner": "记录人", "expected_owner": "期望解决人", "status": "状态", "remark": "备注",
                 "report_date": "日期"}
 
 
