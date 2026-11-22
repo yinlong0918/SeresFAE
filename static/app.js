@@ -154,20 +154,31 @@ function filterExport(list) {
     (!f.ow || r.owner === f.ow));
 }
 
-async function exportXlsx(list) {
+async function exportXlsx(list, w) {
   await loadJs("/static/vendor/xlsx.full.min.js");
-  const rows = list.map(r => ({
-    "日期": r.report_date || "", "车编号": r.vehicle_no || "",
-    "现象": r.symptom || "", "原因": r.cause || "", "措施": r.action || "",
-    "状态": r.status || "", "记录人": r.reporter || "", "解决人": r.owner || "",
-    "备注": r.remark || "",
-  }));
+  const fields = [["日期", "report_date"], ["车编号", "vehicle_no"], ["现象", "symptom"], ["原因", "cause"], ["措施", "action"], ["状态", "status"], ["记录人", "reporter"], ["解决人", "owner"], ["备注", "remark"]];
+  const rows = list.map(r => Object.fromEntries(fields.map(([zh, k]) => [zh, r[k] || ""])));
   const ws = XLSX.utils.json_to_sheet(rows);
   ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "现场支持记录");
-  XLSX.writeFile(wb, `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`);
-  toast(`已导出 ${list.length} 条`);
+  const fname = `现场支持记录_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  if (w) {
+    const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const head = fields.map(([zh]) => `<th>${zh}</th>`).join("");
+    const body = list.map(r => `<tr>${fields.map(([, k]) => `<td>${esc(r[k])}</td>`).join("")}</tr>`).join("");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
+      <style>body{font-family:sans-serif;padding:12px;margin:0}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eff6ff;white-space:nowrap}
+      .dl{display:block;text-align:center;background:#2563eb;color:#fff;padding:13px;border-radius:8px;text-decoration:none;font-weight:600;margin:0 0 12px}</style></head><body>
+      <a class="dl" href="${url}" download="${fname}">⬇ 下载/转发 Excel 文件（${list.length} 条）</a>
+      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`);
+    w.document.close();
+    toast(`已生成 ${list.length} 条`);
+  } else {
+    XLSX.writeFile(wb, fname);
+    toast(`已导出 ${list.length} 条`);
+  }
 }
 
 $("#btn-xlsx").onclick = async () => {
@@ -191,19 +202,22 @@ $("#x-clear").onclick = () => {
   $("#x-count").textContent = `筛选命中 ${exportPool.length} / ${exportPool.length} 条`;
 };
 $("#x-all").onclick = async () => {
+  const w = window.open("", "_blank");
   $("#x-modal").hidden = true;
-  try { await exportXlsx(exportPool); } catch (e) { toast("导出失败", false); }
+  try { await exportXlsx(exportPool, w); } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
 $("#x-go").onclick = async () => {
   const list = filterExport(exportPool);
   if (!list.length) { toast("筛选结果为空", false); return; }
+  const w = window.open("", "_blank");
   $("#x-modal").hidden = true;
-  try { await exportXlsx(list); } catch (e) { toast("导出失败", false); }
+  try { await exportXlsx(list, w); } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
 
 $("#btn-pdf").onclick = async () => {
   const el = $("#stats-body");
   if (!el || !el.innerHTML.trim()) { toast("统计页还没加载", false); return; }
+  const w = window.open("", "_blank");
   toast("正在生成PDF…");
   try {
     await loadJs("/static/vendor/html2canvas.min.js");
@@ -224,9 +238,11 @@ $("#btn-pdf").onclick = async () => {
       pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h * imgW / canvas.width);
       y += h;
     }
-    pdf.save(`现场支持统计_${new Date().toISOString().slice(0, 10)}.pdf`);
-    toast("已导出 PDF");
-  } catch (e) { toast("导出失败", false); }
+    const url = URL.createObjectURL(pdf.output("blob"));
+    if (w) w.location.href = url;
+    else pdf.save(`现场支持统计_${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast("已生成 PDF");
+  } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
 
 let pullStartY = 0, pullDy = 0, pullActive = false;
