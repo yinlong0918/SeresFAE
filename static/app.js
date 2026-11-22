@@ -582,10 +582,11 @@ $("#btn-quit").onclick = async () => { if (confirm("确定退出登录？")) doL
 
 /* ---------- 更改记录 ---------- */
 async function loadChanges() {
-  const user = $("#chg-user").value, date = $("#chg-date").value;
+  const user = $("#chg-user").value, date = $("#chg-date").value, vno = $("#chg-vno").value.trim();
   const qs = new URLSearchParams();
   if (user) qs.set("user_name", user);
   if (date) qs.set("date", date);
+  if (vno) qs.set("vno", vno);
   try {
     const r = await api("/api/changes?" + qs);
     const d = await r.json();
@@ -666,7 +667,9 @@ async function jumpToRecord(rid) {
 }
 $("#chg-user").onchange = loadChanges;
 $("#chg-date").onchange = loadChanges;
-$("#chg-clear").onclick = () => { $("#chg-user").value = ""; $("#chg-date").value = ""; loadChanges(); };
+let chgDeb;
+$("#chg-vno").oninput = () => { clearTimeout(chgDeb); chgDeb = setTimeout(loadChanges, 250); };
+$("#chg-clear").onclick = () => { $("#chg-user").value = ""; $("#chg-date").value = ""; $("#chg-vno").value = ""; loadChanges(); };
 
 /* ---------- 记录页 ---------- */
 async function loadChips() {

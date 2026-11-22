@@ -557,7 +557,7 @@ def delete_photo(pid: int, user=Depends(auth.current_user)):
 
 
 @app.get("/api/changes")
-def list_changes(user_name: str = "", date: str = "", user=Depends(auth.current_user)):
+def list_changes(user_name: str = "", date: str = "", vno: str = "", user=Depends(auth.current_user)):
     sql = """SELECT c.id, c.record_id, c.user_name, c.field, c.old_value, c.new_value, c.changed_at,
                     r.vehicle_no, r.symptom
              FROM record_changes c LEFT JOIN records r ON r.id = c.record_id"""
@@ -568,6 +568,9 @@ def list_changes(user_name: str = "", date: str = "", user=Depends(auth.current_
     if date:
         where.append("c.changed_at LIKE ?")
         args.append(f"{date}%")
+    if vno:
+        where.append("r.vehicle_no LIKE ?")
+        args.append(f"%{vno}%")
     if where:
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY c.id DESC LIMIT 300"

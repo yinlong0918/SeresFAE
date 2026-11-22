@@ -282,3 +282,4 @@ td.ck input { width: 18px; height: 18px; }
 .tbl tr.rec td:nth-child(even) { background: #f8fafc; }
 .tbl tr.rec.sel td, .tbl tr.rec.sel td:nth-child(even) { background: #dbeafe; }
 .tbl tr.rec.open td, .tbl tr.rec.open td:nth-child(even) { background: #eff6ff; }
+#chg-vno { flex: .7; }
