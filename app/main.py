@@ -292,14 +292,15 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         old = conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone()
         if not old:
             raise HTTPException(404, "记录不存在")
+        vals = {"owner": body.owner.strip() or (old["reporter"] or "")}
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
                report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             body.owner.strip(), body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
+             vals["owner"], body.expected_owner.strip(), body.status, body.remark.strip(), body.report_date.strip(), rid),
         )
         for k, label in FIELD_LABELS.items():
-            new_v = getattr(body, k) if hasattr(body, k) else ""
+            new_v = vals.get(k, getattr(body, k) if hasattr(body, k) else "")
             if (old[k] or "") != (new_v.strip() if isinstance(new_v, str) else new_v):
                 log_change(conn, rid, user, label, old[k], new_v.strip())
         return dict(conn.execute(f"SELECT {FIELDS} FROM records WHERE id=?", (rid,)).fetchone())
