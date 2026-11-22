@@ -348,16 +348,37 @@ $("#q").oninput = () => { clearTimeout(deb); deb = setTimeout(loadRecords, 250);
 
 /* ---------- 快速记录 ---------- */
 function parseQuick(text) {
-  let t = text.trim();
-  const nums = t.match(/\d{5,7}/g) || [];
-  const vehicle = nums[0] || "";
-  for (const n of nums) t = t.replace(n, " ");
-  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中/.test(t);
-  const solved = !neg && /已解决|已修复|修复|解决了|解决|恢复正常|恢复|正常|OK|已过标定|过标定/i.test(t);
-  const wip = /处理中|待排查|待确认|交接/.test(t);
-  const symptom = t.replace(/已解决|已修复/g, "").replace(/\s+/g, " ").trim();
-  return { vehicle_no: vehicle, symptom, status: solved ? "已解决" : wip ? "处理中" : "已记录",
-           remark: nums.length > 1 ? "同批车号: " + nums.slice(1).join("、") : "" };
+  const LAB = { 车编号: "vehicle_no", 车辆编号: "vehicle_no", 现象: "symptom", 原因: "cause",
+    解决方案: "action", 处理措施: "action", 措施: "action", 状态: "status_kw", 备注: "remark" };
+  const out = { vehicle_no: "", symptom: "", cause: "", action: "", status_kw: "", remark: "" };
+  const pos = [];
+  for (let seg of text.split(/\n+|\t+|\s{2,}/)) {
+    seg = seg.replace(/^\d{1,2}\s*[、．.]\s*/, "").trim();
+    if (!seg) continue;
+    const m = seg.match(/^(车辆编号|车编号|现象|原因|解决方案|处理措施|措施|状态|备注)\s*[：:]\s*(.*)$/s);
+    if (m) { const f = LAB[m[1]]; if (!out[f]) out[f] = m[2].trim(); }
+    else pos.push(seg);
+  }
+  // 顺序解析：①车编号 ②现象 ③原因 ④解决方案 ⑤状态(可省)
+  const head = pos.shift() || "";
+  const nums = head.match(/\d{5,7}/g) || [];
+  if (!out.vehicle_no) out.vehicle_no = nums[0] || "";
+  const lead = /^无车编?号?$/.test(head) ? "" : head.replace(/\d{5,7}/g, " ").replace(/^(现象)?\s*[：:]?\s*/, "").trim();
+  const ordered = [lead, ...pos].filter(Boolean);
+  if (!out.symptom) out.symptom = ordered.shift() || "";
+  if (!out.cause) out.cause = ordered.shift() || "";
+  if (!out.action) out.action = ordered.shift() || "";
+  // 剩余段都归状态/备注
+  const tail = [out.status_kw, ...ordered].filter(Boolean).join(" ");
+  const neg = /无法解决|未解决|解决不了|待排查|待确认|处理中|交接/.test(tail + " " + out.action + " " + out.symptom);
+  const solved = !neg && /已解决|已修复|修复了?|解决了|恢复正常|恢复正常|恢复|OK|已过标定|过标定/i.test(tail + " " + out.action);
+  const status = solved ? "已解决" : neg || /处理中|待排查|待确认|交接/.test(tail) ? "处理中" : "已记录";
+  // 从各字段尾部剥离状态词
+  for (const f of ["symptom", "cause", "action"])
+    out[f] = out[f].replace(/[，,；;。\s]*(已解决|已修复|已记录|处理中|已过标定|过标定)\s*$/, "").trim();
+  if (!out.remark && ordered.length) out.remark = ordered.join("；");
+  if (nums.length > 1) out.remark = (out.remark ? out.remark + "；" : "") + "同批车号: " + nums.slice(1).join("、");
+  return { ...out, status };
 }
 
 function previewQuick() {
@@ -366,10 +387,11 @@ function previewQuick() {
   $("#btn-quick-save").disabled = !has;
   if (!has) { $("#quick-preview").hidden = true; return; }
   const p = parseQuick(text);
+  const row2 = (k, v) => v ? `<div class="pr"><span class="pk">${k}</span>${esc(v)}</div>` : "";
   $("#quick-preview").hidden = false;
   $("#quick-preview").innerHTML =
     `<div class="pr"><span class="pk">车编号</span>${esc(p.vehicle_no) || '<span style="color:#9ca3af">无</span>'}</div>` +
-    `<div class="pr"><span class="pk">现象</span>${esc(p.symptom)}</div>` +
+    row2("现象", p.symptom) + row2("原因", p.cause) + row2("方案", p.action) +
     `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : "#64748b"}">${p.status}</b></div>`;
 }
 $("#quick-text").oninput = previewQuick;
@@ -566,7 +588,7 @@ function openModal(r) {
   $("#r-symptom").value = r?.symptom || "";
   $("#r-cause").value = r?.cause || "";
   $("#r-action").value = r?.action || "";
-  $("#r-owner").value = r?.owner ?? (currentUser?.display_name || currentUser?.nickname || "");
+  $("#r-owner").value = r?.owner || (currentUser?.display_name || currentUser?.nickname || "");
   $("#r-expected").value = r?.expected_owner || "";
   $("#r-status").value = r?.status || "已记录";
   $("#r-remark").value = r?.remark || "";
