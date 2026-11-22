@@ -34,31 +34,39 @@ async function loadUserChips() {
     el.onclick = () => { $("#f-nickname").value = el.dataset.n; doAuth(); });
 }
 
+let authStep = "login";                       // login | activate | register
+function setAuthStep(step, nickname) {
+  authStep = step;
+  $("#f-pin").hidden = false;
+  $("#f-pin").value = "";
+  $("#f-pin").placeholder = step === "login" ? "输入你的PIN" : "设置一个PIN（4-8位数字）";
+  $("#btn-auth").textContent = step === "login" ? "进入" : "设好PIN，进入";
+  $("#auth-msg").textContent = step === "login"
+    ? "PIN 不对，重新输入"
+    : `「${nickname}」${step === "activate" ? "首次使用" : "新加入"}，设个PIN以后用它登录`;
+  setTimeout(() => $("#f-pin").focus(), 50);
+}
+
 async function doAuth() {
   const nickname = $("#f-nickname").value.trim(), pin = $("#f-pin").value;
   if (!nickname) { $("#auth-msg").textContent = "先输入昵称"; return; }
-  const r = await api("/api/auth/login", { method: "POST", body: { nickname, pin } });
+  const ep = authStep === "login" ? "login" : authStep;   // activate | register
+  const r = await api("/api/auth/" + ep, { method: "POST", body: { nickname, pin } });
   const d = await r.json().catch(() => ({}));
-  if (r.ok) { enterMain(d); return; }
-  if (r.status === 401) {                    // 该昵称设过 PIN
-    $("#f-pin").hidden = false;
-    $("#f-pin").focus();
-    $("#auth-msg").textContent = d.detail || "PIN 错误";
+  if (r.ok) { authStep = "login"; enterMain(d); return; }
+  if (r.status === 428) { setAuthStep("activate", nickname); return; }        // 预置名单，首次设PIN
+  if (r.status === 401) { setAuthStep("login", nickname); return; }           // PIN 错误
+  if (r.status === 404) {                                                     // 新同事
+    if (confirm(`新同事「${nickname}」加入记录组？`)) setAuthStep("register", nickname);
     return;
   }
-  if (r.status === 404) {                    // 新昵称 → 一键注册
-    if (!confirm(`新用户「${nickname}」加入？`)) return;
-    const rr = await api("/api/auth/register", { method: "POST", body: { nickname } });
-    const dd = await rr.json().catch(() => ({}));
-    if (rr.ok) { enterMain(dd); return; }
-    $("#auth-msg").textContent = dd.detail || "注册失败";
-    return;
-  }
+  if (r.status === 409) { setAuthStep("login", nickname); return; }
   $("#auth-msg").textContent = d.detail || "操作失败";
 }
 $("#btn-auth").onclick = doAuth;
 $("#f-nickname").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
 $("#f-pin").addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); });
+$("#f-pin").hidden = true;
 
 function showAuth() { $("#main-view").hidden = true; $("#auth-view").hidden = false; loadUserChips(); }
 

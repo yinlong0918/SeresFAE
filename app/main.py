@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import auth, db
-from .seed import seed_if_empty
+from .seed import seed_if_empty, seed_users
 
 app = FastAPI(title="赛力斯现场支持记录", docs_url="/docs")
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
@@ -16,6 +16,7 @@ STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 def startup():
     db.init()
     seed_if_empty()
+    seed_users()
 
 
 # ---------- auth ----------
@@ -41,6 +42,13 @@ def register(body: AuthIn, resp: Response):
 @app.post("/api/auth/login")
 def login(body: AuthIn, resp: Response):
     user = auth.verify(body.nickname, body.pin)
+    resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
+    return user
+
+
+@app.post("/api/auth/activate")
+def activate(body: AuthIn, resp: Response):
+    user = auth.set_pin(body.nickname, body.pin)
     resp.set_cookie(auth.SESSION_COOKIE, auth.issue_session(user["id"]), max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax")
     return user
 

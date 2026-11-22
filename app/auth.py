@@ -17,7 +17,7 @@ from fastapi import HTTPException, Request
 from .db import db
 
 SESSION_COOKIE = "fae_session"
-SESSION_DAYS = 30
+SESSION_DAYS = 90
 _PBKDF2_ROUNDS = 60_000
 _PEPPER = os.environ.get("FAE_PEPPER", "seres-fae-local")
 
@@ -31,12 +31,10 @@ def register(nickname: str, pin: str = "", display_name: str = "") -> dict:
     nickname = nickname.strip()
     if not nickname or len(nickname) > 32:
         raise HTTPException(400, "昵称必填且不超过32字")
-    pin_hash = ""
-    if pin:
-        if not re.fullmatch(r"\d{4,8}", pin):
-            raise HTTPException(400, "PIN 需为 4-8 位数字")
-        salt = secrets.token_hex(16)
-        pin_hash = salt + ":" + _hash_pin(pin, salt)
+    if not re.fullmatch(r"\d{4,8}", pin or ""):
+        raise HTTPException(400, "PIN 需为 4-8 位数字")
+    salt = secrets.token_hex(16)
+    pin_hash = salt + ":" + _hash_pin(pin, salt)
     with db() as conn:
         try:
             cur = conn.execute(
@@ -53,11 +51,27 @@ def verify(nickname: str, pin: str) -> dict:
         row = conn.execute("SELECT * FROM users WHERE nickname=?", (nickname.strip(),)).fetchone()
     if not row:
         raise HTTPException(404, "没有这个人，请确认昵称或注册")
-    if row["pin_hash"]:
-        salt, stored = row["pin_hash"].split(":", 1)
-        if not pin or not hmac.compare_digest(_hash_pin(pin, salt), stored):
-            raise HTTPException(401, "PIN 错误或未输入")
+    if not row["pin_hash"]:
+        raise HTTPException(428, "NEED_PIN_SETUP")
+    salt, stored = row["pin_hash"].split(":", 1)
+    if not pin or not hmac.compare_digest(_hash_pin(pin, salt), stored):
+        raise HTTPException(401, "PIN 错误或未输入")
     return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"]}
+
+
+def set_pin(nickname: str, pin: str) -> dict:
+    """首次激活：给已预置的账号设置 PIN。"""
+    if not re.fullmatch(r"\d{4,8}", pin or ""):
+        raise HTTPException(400, "PIN 需为 4-8 位数字")
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE nickname=?", (nickname.strip(),)).fetchone()
+        if not row:
+            raise HTTPException(404, "没有这个人")
+        if row["pin_hash"]:
+            raise HTTPException(409, "已设置过PIN，直接登录")
+        salt = secrets.token_hex(16)
+        conn.execute("UPDATE users SET pin_hash=? WHERE id=?", (salt + ":" + _hash_pin(pin, salt), row["id"]))
+        return {"id": row["id"], "nickname": row["nickname"], "display_name": row["display_name"]}
 
 
 def list_users() -> list:
