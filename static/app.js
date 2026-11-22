@@ -776,7 +776,7 @@ if (SR) {
   const btn = $("#btn-voice");
   const ta = $("#quick-text");
   let wantListening = false, rec = null, voiceToken = 0;
-  let baseText = "", sessionFinal = "";   // baseText=开听前缀，sessionFinal=本轮已落定文本
+  let baseText = "", sessionSegs = [];   // baseText=开听前缀，sessionSegs=本轮已落定的段落（每段一行）
   const setUI = on => {
     btn.classList.toggle("rec", on);
     btn.textContent = on ? "🔴 语音输入中…再按一下结束" : "🎤 语音输入";
@@ -800,13 +800,13 @@ if (SR) {
     rec.maxAlternatives = 1;
     rec.onresult = ev => {
       if (!wantListening || rec !== ev.target || token !== voiceToken) return;
-      let final = "", interim = "";
+      let interim = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const t = ev.results[i][0].transcript;
-        if (ev.results[i].isFinal) final += t; else interim += t;
+        const t = ev.results[i][0].transcript.trim();
+        if (!t) continue;
+        if (ev.results[i].isFinal) sessionSegs.push(t); else interim = t;
       }
-      if (final) sessionFinal += final;
-      ta.value = baseText + sessionFinal.trim() + (interim ? " " + interim.trim() : "");
+      ta.value = baseText + sessionSegs.join("\n") + (interim ? (sessionSegs.length ? "\n" : "") + interim : "");
       ta.dispatchEvent(new Event("input"));
     };
     rec.onerror = ev => {
@@ -818,7 +818,7 @@ if (SR) {
       if (!wantListening || token !== voiceToken) { rec = null; return; }
       // 停顿会结束本轮（手机端尤其明显）；iOS 上旧对象无法重启，换新实例继续听
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
-      sessionFinal = "";
+      sessionSegs = [];
       setTimeout(() => { if (wantListening && token === voiceToken) start(); }, 300);
     };
     try { rec.start(); }
@@ -828,7 +828,7 @@ if (SR) {
     if (wantListening) stop();
     else {
       baseText = ta.value ? ta.value.replace(/\n?$/, "\n") : "";
-      sessionFinal = "";
+      sessionSegs = [];
       start();
     }
   };
