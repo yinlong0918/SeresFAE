@@ -104,7 +104,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .stat-tip { font-size: 11px; color: #9ca3af; margin-bottom: 4px; }
 
 /* 输入框清空按钮 */
-.clr-wrap { position: relative; display: flex; flex: 1; min-width: 0; width: 100%; }
+.clr-wrap { position: relative; display: flex; flex: 1; min-width: 0; }
 .clr-wrap input, .clr-wrap textarea { flex: 1; width: 100%; padding-right: 28px; box-sizing: border-box; }
 .clr-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border: none; border-radius: 50%; background: #e5e7eb; color: #6b7280; font-size: 13px; line-height: 20px; padding: 0; }
 .clr-wrap textarea ~ .clr-btn { top: 10px; transform: none; }

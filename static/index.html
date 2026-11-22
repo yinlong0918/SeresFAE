@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=28">
+<link rel="stylesheet" href="/static/style.css?v=29">
 </head>
 <body>
 
@@ -120,20 +120,18 @@
     <div id="sim-cause" class="sim-list" hidden></div>
     <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
     <div id="sim-action" class="sim-list" hidden></div>
-    <div class="grid2">
-      <label>解决人
-        <div class="pickrow">
-          <select class="member-pick" data-target="#r-owner"><option value="">选择成员</option></select>
-          <input id="r-owner" enterkeyhint="next">
-        </div>
-      </label>
-      <label>期望解决人
-        <div class="pickrow">
-          <select class="member-pick" data-target="#r-expected"><option value="">选择成员</option></select>
-          <input id="r-expected" placeholder="或输入新名字" enterkeyhint="next">
-        </div>
-      </label>
-    </div>
+    <label>提报人
+      <div class="pickrow">
+        <select class="member-pick" data-target="#r-owner"><option value="">选择成员</option></select>
+        <input id="r-owner" enterkeyhint="next">
+      </div>
+    </label>
+    <label>期望解决人
+      <div class="pickrow">
+        <select class="member-pick" data-target="#r-expected"><option value="">选择成员</option></select>
+        <input id="r-expected" placeholder="或输入新名字" enterkeyhint="next">
+      </div>
+    </label>
     <label>状态
       <select id="r-status" enterkeyhint="next">
         <option>已记录</option>
@@ -150,6 +148,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=28"></script>
+<script src="/static/app.js?v=29"></script>
 </body>
 </html>
