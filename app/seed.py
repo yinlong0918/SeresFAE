@@ -7,7 +7,7 @@ SEED_FILE = os.path.join(os.path.dirname(__file__), "..", "seed", "records.json"
 
 
 PRESET_USERS = ["王偌涵", "张泽嘉", "张敬国", "李添正", "吴锦", "李顺", "尹龙", "测试1", "测试2"]
-ADMINS = ["尹龙", "leon"]
+ADMINS = ["尹龙"]
 
 
 def seed_users():

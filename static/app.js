@@ -7,7 +7,7 @@ async function api(path, opts = {}) {
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  if (r.status === 401 && path !== "/api/me") { showAuth(); throw new Error("unauthorized"); }
+  if (r.status === 401 && path !== "/api/me" && !path.startsWith("/api/auth")) { showAuth(); throw new Error("unauthorized"); }
   return r;
 }
 const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
