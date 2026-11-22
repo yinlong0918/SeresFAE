@@ -209,9 +209,12 @@ async function exportXlsx(list, w) {
     const body = list.map(r => `<tr>${fields.map(([, k]) => `<td>${esc(r[k])}</td>`).join("")}</tr>`).join("");
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
       <style>body{font-family:sans-serif;padding:12px;margin:0}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eff6ff;white-space:nowrap}
-      .dl{display:block;text-align:center;background:#2563eb;color:#fff;padding:13px;border-radius:8px;text-decoration:none;font-weight:600;margin:0 0 12px}</style></head><body>
-      <a class="dl" href="${url}" download="${fname}">⬇ 下载/转发 Excel 文件（${list.length} 条）</a>
-      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`);
+      .dl{display:block;text-align:center;background:#2563eb;color:#fff;padding:13px;border-radius:8px;border:none;font-weight:600;margin:0 0 12px;font-size:15px;width:100%;box-sizing:border-box}</style></head><body>
+      <button class="dl" onclick="sendFile()">⬇ 下载/转发 Excel 文件（${list.length} 条）</button>
+      <a id="dl" href="${url}" download="${fname}" hidden></a>
+      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+      <script>async function sendFile(){try{const r=await fetch(document.getElementById("dl").href);const b=await r.blob();const f=new File([b],${JSON.stringify(fname)},{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:${JSON.stringify(fname)}});return;}}catch(e){}document.getElementById("dl").click();}<\/script>
+      </body></html>`);
     w.document.close();
     toast(`已生成 ${list.length} 条`);
   } else {
@@ -287,9 +290,24 @@ $("#btn-pdf").onclick = async () => {
       pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h * imgW / canvas.width);
       y += h;
     }
-    const url = URL.createObjectURL(pdf.output("blob"));
-    if (w) w.location.href = url;
-    else pdf.save(`现场支持记录汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`);
+    const fname = `现场支持记录汇总统计_${new Date().toISOString().slice(0, 10)}.pdf`;
+    pdf.setProperties({ title: fname });
+    if (w) {
+      const url = URL.createObjectURL(pdf.output("blob"));
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
+        <style>body{font-family:sans-serif;padding:12px;margin:0;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
+        .dl{display:block;text-align:center;background:#2563eb;color:#fff;padding:13px;border-radius:8px;border:none;text-decoration:none;font-weight:600;margin-bottom:6px;font-size:15px}
+        .dl2{display:block;text-align:center;color:#2563eb;padding:8px;font-size:14px;text-decoration:none;margin-bottom:8px}
+        iframe{flex:1;border:1px solid #e5e7eb;border-radius:8px;width:100%;min-height:50vh}</style></head><body>
+        <button class="dl" onclick="sendFile()">⬇ 下载/转发 PDF 文件</button>
+        <a class="dl2" href="${url}" target="_blank">在新窗口中查看</a>
+        <a id="dl" href="${url}" download="${fname}" hidden></a>
+        <iframe src="${url}"></iframe>
+        <script>async function sendFile(){try{const r=await fetch(document.getElementById("dl").href);const b=await r.blob();const f=new File([b],${JSON.stringify(fname)},{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:${JSON.stringify(fname)}});return;}}catch(e){}document.getElementById("dl").click();}<\/script>
+        </body></html>`);
+      w.document.close();
+    }
+    else pdf.save(fname);
     toast("已生成 PDF");
   } catch (e) { if (w) w.close(); toast("导出失败", false); }
 };
