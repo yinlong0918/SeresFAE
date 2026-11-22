@@ -152,7 +152,7 @@ button:disabled { opacity: .45; }
 .bar-row { display: flex; align-items: center; margin-bottom: 8px; font-size: 14px; }
 .bar-row .bl { width: 7.5em; color: #4b5563; flex-shrink: 0; }
 .bar-row .bt { flex: 1; height: 18px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
-.bar-row .bf { height: 100%; background: #60a5fa; border-radius: 4px; }
+.bar-row .bf { display: block; height: 100%; background: #60a5fa; border-radius: 4px; }
 .bar-row .bc { width: 2.5em; text-align: right; color: #6b7280; flex-shrink: 0; }
 
 /* 底部导航 */
