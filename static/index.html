@@ -113,12 +113,12 @@
       <button id="m-close" class="ghost">✕</button>
     </div>
     <label>车编号<input id="r-vehicle" placeholder="如 174080" enterkeyhint="next"></label>
-    <label>故障现象<textarea id="r-symptom" rows="2" required enterkeyhint="next"></textarea></label>
+    <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
     <div id="sim-list" class="sim-list" hidden></div>
-    <label>原因分析<textarea id="r-cause" rows="2" enterkeyhint="next"></textarea></label>
+    <label>原因分析<textarea id="r-cause" rows="1" enterkeyhint="next"></textarea></label>
     <div id="sim-cause" class="sim-list" hidden></div>
-    <label>处理措施<textarea id="r-action" rows="2" enterkeyhint="next"></textarea></label>
+    <label>处理措施<textarea id="r-action" rows="1" enterkeyhint="next"></textarea></label>
     <div id="sim-action" class="sim-list" hidden></div>
     <label>提报人
       <div class="pickrow">
@@ -140,8 +140,12 @@
         <option>已解决</option>
       </select>
     </label>
-    <label>备注<textarea id="r-remark" rows="2" enterkeyhint="next"></textarea></label>
+    <label>备注<textarea id="r-remark" rows="1" enterkeyhint="next"></textarea></label>
     <label>日期<input id="r-date" type="datetime-local" enterkeyhint="done"></label>
+    <label>照片（可选，可多选）
+      <input id="r-photos" type="file" accept="image/*" multiple>
+    </label>
+    <div id="photo-strip" class="ph-strip" hidden></div>
     <div class="sheet-actions">
       <button id="m-del" class="danger" hidden>删除</button>
       <button id="m-save" class="primary">保存</button>
@@ -149,6 +153,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=31"></script>
+<script src="/static/app.js?v=32"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import os
+import uuid
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -141,7 +142,15 @@ def list_records(q: str = "", status: str = "", user=Depends(auth.current_user))
     sql += " ORDER BY report_date DESC, id DESC"
     with db.db() as conn:
         rows = conn.execute(sql, args).fetchall()
-    return [dict(r) for r in rows]
+        photos = {}
+        for p in conn.execute("SELECT id, record_id FROM record_photos ORDER BY id").fetchall():
+            photos.setdefault(p["record_id"], []).append(p["id"])
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["photo_ids"] = photos.get(d["id"], [])
+        out.append(d)
+    return out
 
 
 CATS = {
@@ -323,7 +332,66 @@ def delete_record(rid: int, user=Depends(auth.current_user)):
         if not row:
             raise HTTPException(404, "记录不存在")
         conn.execute("DELETE FROM records WHERE id=?", (rid,))
+        files = conn.execute("SELECT filename FROM record_photos WHERE record_id=?", (rid,)).fetchall()
+        conn.execute("DELETE FROM record_photos WHERE record_id=?", (rid,))
         log_change(conn, rid, user, "删除", f"{row['vehicle_no'] or '无车号'} {row['symptom'][:50]}", "")
+    for f in files:
+        try:
+            os.remove(os.path.join(PHOTO_DIR, f["filename"]))
+        except OSError:
+            pass
+    return {"ok": True}
+
+
+PHOTO_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "photos")
+
+
+@app.post("/api/records/{rid}/photos", status_code=201)
+async def add_photos(rid: int, files: list[UploadFile] = File(...), user=Depends(auth.current_user)):
+    if len(files) > 9:
+        raise HTTPException(400, "一次最多上传9张")
+    os.makedirs(PHOTO_DIR, exist_ok=True)
+    saved = []
+    with db.db() as conn:
+        if not conn.execute("SELECT id FROM records WHERE id=?", (rid,)).fetchone():
+            raise HTTPException(404, "记录不存在")
+        for f in files:
+            data = await f.read()
+            if len(data) > 12 * 1024 * 1024:
+                raise HTTPException(400, "单张照片不能超过12MB")
+            name = f"{rid}_{uuid.uuid4().hex[:12]}.jpg"
+            with open(os.path.join(PHOTO_DIR, name), "wb") as fh:
+                fh.write(data)
+            cur = conn.execute("INSERT INTO record_photos (record_id, filename) VALUES (?,?)", (rid, name))
+            saved.append(cur.lastrowid)
+        log_change(conn, rid, user, "照片", "", f"上传{len(saved)}张")
+    return {"ids": saved}
+
+
+@app.get("/api/photos/{pid}")
+def get_photo(pid: int, user=Depends(auth.current_user)):
+    with db.db() as conn:
+        row = conn.execute("SELECT filename FROM record_photos WHERE id=?", (pid,)).fetchone()
+    if not row:
+        raise HTTPException(404)
+    path = os.path.join(PHOTO_DIR, row["filename"])
+    if not os.path.isfile(path):
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@app.delete("/api/photos/{pid}")
+def delete_photo(pid: int, user=Depends(auth.current_user)):
+    with db.db() as conn:
+        row = conn.execute("SELECT record_id, filename FROM record_photos WHERE id=?", (pid,)).fetchone()
+        if not row:
+            raise HTTPException(404)
+        conn.execute("DELETE FROM record_photos WHERE id=?", (pid,))
+        log_change(conn, row["record_id"], user, "照片", "删除1张", "")
+    try:
+        os.remove(os.path.join(PHOTO_DIR, row["filename"]))
+    except OSError:
+        pass
     return {"ok": True}
 
 

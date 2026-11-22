@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS record_changes (
   changed_at TEXT DEFAULT (datetime('now','localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_changes_time ON record_changes(changed_at);
+CREATE TABLE IF NOT EXISTS record_photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  record_id INTEGER NOT NULL,
+  filename TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_photos_rec ON record_photos(record_id);
 """
 
 @contextmanager

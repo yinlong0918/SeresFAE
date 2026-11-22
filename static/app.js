@@ -36,6 +36,75 @@ function enableClearable(el) {
 ["#q", "#quick-text", "#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-remark"]
   .forEach(s => enableClearable($(s)));
 
+/* 文本域：默认一行，随内容自动长高 */
+function autoGrow(el) {
+  if (!el) return;
+  const grow = () => { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 220) + "px"; };
+  el.addEventListener("input", grow);
+  el._grow = grow;
+}
+["#r-symptom", "#r-cause", "#r-action", "#r-remark"].forEach(s => autoGrow($(s)));
+
+/* ---------- 照片 ---------- */
+let pendingPhotos = [];   // 待上传的 File
+function renderPhotoStrip(existing) {
+  const strip = $("#photo-strip");
+  const items = [];
+  (existing || []).forEach(pid =>
+    items.push(`<div class="ph-item"><a href="/api/photos/${pid}" target="_blank"><img src="/api/photos/${pid}" loading="lazy"></a>
+      <button type="button" class="ph-x" data-pid="${pid}" title="删除">×</button></div>`));
+  pendingPhotos.forEach((f, i) =>
+    items.push(`<div class="ph-item"><img src="${f._url}" >
+      <button type="button" class="ph-x" data-new="${i}" title="移除">×</button></div>`));
+  strip.hidden = !items.length;
+  strip.innerHTML = items.join("");
+  strip.querySelectorAll(".ph-x").forEach(el => el.onclick = async e => {
+    e.preventDefault();
+    if (el.dataset.pid !== undefined) {
+      await api(`/api/photos/${el.dataset.pid}`, { method: "DELETE" });
+      const idx = existing.indexOf(+el.dataset.pid);
+      if (idx >= 0) existing.splice(idx, 1);
+    } else {
+      URL.revokeObjectURL(pendingPhotos[+el.dataset.new]._url);
+      pendingPhotos.splice(+el.dataset.new, 1);
+    }
+    renderPhotoStrip(existing);
+  });
+}
+$("#r-photos").addEventListener("change", () => {
+  for (const f of $("#r-photos").files) {
+    if (!f.type.startsWith("image/")) continue;
+    f._url = URL.createObjectURL(f);
+    pendingPhotos.push(f);
+  }
+  $("#r-photos").value = "";
+  renderPhotoStrip(editingPhotos);
+});
+let editingPhotos = [];
+async function resizeImage(file) {
+  const img = await new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i); i.onerror = rej; i.src = file._url;
+  });
+  const max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+  if (scale === 1 && file.size < 1200 * 1024) return file;
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.82));
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+}
+async function uploadPendingPhotos(rid) {
+  for (const f of pendingPhotos) {
+    const blob = await resizeImage(f).catch(() => f);
+    const fd = new FormData();
+    fd.append("files", blob, "photo.jpg");
+    await fetch(`/api/records/${rid}/photos`, { method: "POST", body: fd, credentials: "same-origin" });
+    URL.revokeObjectURL(f._url);
+  }
+  pendingPhotos = [];
+}
+
 /* ---------- 页面切换 ---------- */
 const TITLES = { records: "现场支持记录", quick: "记一笔", stats: "统计分析", me: "我的" };
 function showPage(p) {
@@ -338,6 +407,8 @@ function renderList() {
     if (open) body += `<tr class="detail-row"><td colspan="6">
       <div class="detail">
         ${row("现象", r.symptom)}${row("原因", r.cause)}${row("措施", r.action)}${row("解决人", r.owner)}${row("期望解决人", r.expected_owner)}${row("记录人", r.reporter)}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
+          `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
       <div class="meta"><a href="#" class="edit detail-edit" data-id="${r.id}">✏️ 编辑</a><span></span></div>
     </td></tr>`;
@@ -657,7 +728,12 @@ function openModal(r) {
   $("#r-date").value = r?.report_date
     ? (r.report_date.includes(" ") ? r.report_date.replace(" ", "T") : r.report_date + "T00:00")
     : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  pendingPhotos.forEach(f => URL.revokeObjectURL(f._url));
+  pendingPhotos = [];
+  editingPhotos = [...(r?.photo_ids || [])];
+  renderPhotoStrip(editingPhotos);
   $("#modal").hidden = false;
+  ["#r-symptom", "#r-cause", "#r-action", "#r-remark"].forEach(s => $(s)._grow && $(s)._grow());
 }
 $("#m-close").onclick = () => $("#modal").hidden = true;
 $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = true; };
@@ -673,6 +749,8 @@ $("#m-save").onclick = async () => {
     ? await api(`/api/records/${editingId}`, { method: "PUT", body })
     : await api("/api/records", { method: "POST", body });
   if (!r.ok) { alert("保存失败"); return; }
+  const rec = await r.json();
+  if (pendingPhotos.length) await uploadPendingPhotos(rec.id);
   $("#modal").hidden = true;
   await Promise.all([loadChips(), loadRecords()]);
 };
