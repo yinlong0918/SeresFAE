@@ -25,6 +25,55 @@ function showPage(p) {
 }
 document.querySelectorAll(".tb").forEach(el => el.onclick = () => showPage(el.dataset.page));
 
+/* ---------- 刷新：按钮 + 下拉 + 自动 ---------- */
+async function refreshCurrentPage() {
+  if (!currentUser) return;
+  if (curPage === "records") await Promise.all([loadChips(), loadRecords()]);
+  else if (curPage === "stats") await loadStatsPage();
+  else if (curPage === "me") await loadMePage();
+}
+$("#btn-refresh").onclick = async () => { $("#btn-refresh").classList.add("spin"); await refreshCurrentPage(); $("#btn-refresh").classList.remove("spin"); };
+
+let pullStartY = 0, pullDy = 0, pullActive = false;
+const PTR_MIN = 72;
+function pullBlocked() {
+  return $("#modal") && !$("#modal").hidden;
+}
+document.addEventListener("touchstart", e => {
+  pullActive = !pullBlocked() && window.scrollY <= 0;
+  pullStartY = e.touches[0].clientY; pullDy = 0;
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!pullActive) return;
+  if (window.scrollY > 0) { pullActive = false; $("#ptr").hidden = true; return; }
+  pullDy = e.touches[0].clientY - pullStartY;
+  if (pullDy > 8) {
+    e.preventDefault();
+    const d = Math.min(pullDy * 0.5, 90);
+    const p = $("#ptr");
+    p.hidden = false;
+    p.style.top = d - 36 + "px";
+    p.textContent = pullDy > PTR_MIN ? "↑ 松开刷新" : "↓ 下拉刷新";
+  }
+}, { passive: false });
+document.addEventListener("touchend", async () => {
+  if (!pullActive) return;
+  pullActive = false;
+  const p = $("#ptr");
+  if (pullDy > PTR_MIN) {
+    p.textContent = "刷新中…"; p.style.top = "14px";
+    await refreshCurrentPage();
+    setTimeout(() => { p.hidden = true; p.style.top = ""; }, 500);
+  } else {
+    p.hidden = true; p.style.top = "";
+  }
+  pullDy = 0;
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshCurrentPage();
+});
+setInterval(() => { if (!document.hidden) refreshCurrentPage(); }, 60000);
+
 /* ---------- 登录/注册（昵称即账号） ---------- */
 async function loadUserChips() {
   const r = await api("/api/auth/users");

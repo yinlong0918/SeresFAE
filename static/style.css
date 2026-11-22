@@ -74,6 +74,12 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .badge.log { background: #e2e8f0; color: #475569; }
 .num.log-n { color: #64748b; }
 
+/* 刷新 */
+.ref-btn { font-size: 22px; width: 42px; height: 42px; border-radius: 10px; }
+.ref-btn.spin { animation: refspin .6s linear; }
+@keyframes refspin { to { transform: rotate(360deg); } }
+#ptr { position: fixed; left: 50%; transform: translateX(-50%); top: -40px; z-index: 60; background: #1e293b; color: #fff; font-size: 13px; padding: 8px 18px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); transition: top .12s; }
+
 /* 行内编辑/状态 */
 .row-edit { font-size: 15px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #2563eb; font-weight: 600; white-space: nowrap; }
 .status-sel { font-size: 13px; border: none; border-radius: 999px; padding: 4px 6px; max-width: 92px; appearance: auto; }
