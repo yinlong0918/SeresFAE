@@ -1,0 +1,55 @@
+import os
+import sqlite3
+from contextlib import contextmanager
+
+DB_PATH = os.environ.get("FAE_DB", os.path.join(os.path.dirname(__file__), "..", "data", "fae.db"))
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT UNIQUE NOT NULL,
+  pin_hash TEXT NOT NULL,
+  display_name TEXT DEFAULT '',
+  wx_openid TEXT UNIQUE,
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now','localtime')),
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS records (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  seq INTEGER,
+  vehicle_no TEXT DEFAULT '',
+  symptom TEXT NOT NULL,
+  cause TEXT DEFAULT '',
+  action TEXT DEFAULT '',
+  owner TEXT DEFAULT '',
+  status TEXT DEFAULT '处理中',
+  remark TEXT DEFAULT '',
+  reporter TEXT DEFAULT '',
+  report_date TEXT DEFAULT '',
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now','localtime')),
+  updated_at TEXT DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_records_vehicle ON records(vehicle_no);
+CREATE INDEX IF NOT EXISTS idx_records_status ON records(status);
+"""
+
+@contextmanager
+def db():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+def init():
+    with db() as conn:
+        conn.executescript(SCHEMA)

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>赛力斯现场支持记录</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 登录/注册 -->
+<div id="auth-view" class="auth-wrap" hidden>
+  <div class="auth-card">
+    <h1>赛力斯现场支持记录</h1>
+    <div class="tabs">
+      <button id="tab-login" class="tab active">登录</button>
+      <button id="tab-reg" class="tab">注册</button>
+    </div>
+    <input id="f-nickname" placeholder="昵称 / 姓名" autocomplete="username">
+    <input id="f-display" placeholder="真实姓名（可选，用于记录署名）" hidden>
+    <input id="f-pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN（4-8位数字）" autocomplete="current-password">
+    <button id="btn-auth" class="primary block">登录</button>
+    <div id="auth-msg" class="msg"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="main-view" hidden>
+  <header class="bar">
+    <div>
+      <h1>现场支持记录</h1>
+      <span id="me" class="muted"></span>
+    </div>
+    <button id="btn-logout" class="ghost sm">退出</button>
+  </header>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="search-row">
+    <input id="q" placeholder="搜索车编号 / 现象 / 处理人…">
+    <button id="btn-add" class="primary">+ 新增</button>
+  </div>
+
+  <div id="list" class="list"></div>
+  <div id="empty" class="empty" hidden>没有记录</div>
+</div>
+
+<!-- 编辑弹层 -->
+<div id="modal" class="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="m-title">新增记录</h2>
+      <button id="m-close" class="ghost">✕</button>
+    </div>
+    <label>车编号<input id="r-vehicle" placeholder="如 174080"></label>
+    <label>故障现象<textarea id="r-symptom" rows="2" required></textarea></label>
+    <label>原因分析<textarea id="r-cause" rows="2"></textarea></label>
+    <label>处理措施<textarea id="r-action" rows="2"></textarea></label>
+    <div class="grid2">
+      <label>责任人<input id="r-owner"></label>
+      <label>状态
+        <select id="r-status">
+          <option>处理中</option>
+          <option>已解决</option>
+        </select>
+      </label>
+    </div>
+    <label>备注<textarea id="r-remark" rows="2"></textarea></label>
+    <label>日期<input id="r-date" type="date"></label>
+    <div class="sheet-actions">
+      <button id="m-del" class="danger" hidden>删除</button>
+      <button id="m-save" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
