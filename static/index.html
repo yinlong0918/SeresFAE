@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=101">
+<link rel="stylesheet" href="/static/style.css?v=102">
 </head>
 <body>
 
@@ -46,11 +46,13 @@
   <div id="pages">
   <!-- 页1：历史记录 -->
   <div id="page-records" class="page">
-    <div class="search-row">
-      <input id="q" placeholder="搜索车编号 / 现象 / 解决人…">
+    <div id="list-head">
+      <div class="search-row">
+        <input id="q" placeholder="搜索车编号 / 现象 / 解决人…">
+      </div>
+      <div class="stat-row" id="stat-row"></div>
+      <div id="ffield" class="ffield"></div>
     </div>
-    <div class="stat-row" id="stat-row"></div>
-    <div id="ffield" class="ffield"></div>
     <div id="list" class="tbl-wrap"></div>
     <div id="empty" class="empty" hidden>没有记录</div>
   </div>
@@ -256,6 +258,6 @@
 
 <script src="/static/vendor/quagga.min.js"></script>
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=100"></script>
+<script src="/static/app.js?v=102"></script>
 </body>
 </html>

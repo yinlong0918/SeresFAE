@@ -723,6 +723,12 @@ $("#chg-vno").oninput = () => { clearTimeout(chgDeb); chgDeb = setTimeout(loadCh
 $("#chg-clear").onclick = () => { $("#chg-user").value = ""; $("#chg-date").value = ""; $("#chg-vno").value = ""; loadChanges(); };
 
 /* ---------- 记录页 ---------- */
+function updHeadH() {
+  const h = $("#list-head");
+  if (h) $("#page-records").style.setProperty("--headh", h.offsetHeight + "px");
+}
+window.addEventListener("resize", updHeadH);
+
 async function loadChips() {
   const r = await api("/api/stats");
   const s = await r.json();
@@ -733,6 +739,7 @@ async function loadChips() {
   $("#stat-row").querySelectorAll(".chip[data-s]").forEach(el =>
     el.onclick = () => { filterStatus = el.dataset.s; loadChips(); loadRecords(); });
   $("#btn-batch").onclick = () => toggleBatch();
+  updHeadH();
 }
 
 function toggleBatch(on) {
@@ -797,6 +804,7 @@ function renderList() {
     ff.innerHTML = `<span class="ff-chip">${esc(fieldFilter.label)}＝${esc(fieldFilter.v)} <b id="ff-x">✕</b></span>`;
     $("#ff-x").onclick = () => { fieldFilter = null; loadRecords(); };
   } else ff.innerHTML = "";
+  updHeadH();
   const head = COLS.map(c =>
     `<th data-k="${c.k}">${c.label}<span class="arr">${c.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "⇅"}</span></th>`).join("");
   let body = "";

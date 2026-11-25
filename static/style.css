@@ -61,7 +61,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   .tbl-wrap { overflow-x: clip; }
 }
 .tbl { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; min-width: 0; }
-.tbl th { background: #1e3a5f; color: #fff; padding: 9px 8px; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: 0; z-index: 3; user-select: none; cursor: pointer; }
+#list-head { position: sticky; top: 0; z-index: 5; background: #f3f4f6; }
+.tbl th { background: #1e3a5f; color: #fff; padding: 9px 8px; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: var(--headh, 0px); z-index: 3; user-select: none; cursor: pointer; }
 .tbl th .arr { font-size: 10px; margin-left: 3px; opacity: .8; }
 .tbl td { padding: 9px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
 .tbl tr.rec:active { background: #f0f9ff; }
