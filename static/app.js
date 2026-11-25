@@ -340,13 +340,14 @@ function inScrollable(node) {
   }
   return false;
 }
+const pagesTop = () => $("#pages")?.scrollTop || 0;
 document.addEventListener("touchstart", e => {
-  pullActive = !pullBlocked() && window.scrollY <= 0 && !inScrollable(e.target);
+  pullActive = !pullBlocked() && pagesTop() <= 0 && !inScrollable(e.target);
   pullStartY = e.touches[0].clientY; pullDy = 0;
 }, { passive: true });
 document.addEventListener("touchmove", e => {
   if (!pullActive) return;
-  if (window.scrollY > 0) { pullActive = false; $("#ptr").hidden = true; return; }
+  if (pagesTop() > 0) { pullActive = false; $("#ptr").hidden = true; return; }
   pullDy = e.touches[0].clientY - pullStartY;
   if (pullDy > 8) {
     e.preventDefault();
