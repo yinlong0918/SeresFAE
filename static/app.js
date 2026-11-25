@@ -335,6 +335,7 @@ function pullBlocked() {
 }
 function inScrollable(node) {
   for (let el = node; el && el !== document.body; el = el.parentElement) {
+    if (el.id === "pages") return false;   // 主滚动区交给下拉刷新
     const oy = getComputedStyle(el).overflowY;
     if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 2) return true;
   }
