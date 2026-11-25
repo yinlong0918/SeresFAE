@@ -56,8 +56,12 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 
 /* 表格 */
 .tbl-wrap { margin: 0 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+/* clip 不产生滚动容器，让 thead 的 sticky 相对 #pages 生效；老浏览器回退 auto */
+@supports (overflow: clip) {
+  .tbl-wrap { overflow-x: clip; }
+}
 .tbl { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; min-width: 0; }
-.tbl th { background: #1e3a5f; color: #fff; padding: 9px 8px; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: 0; user-select: none; cursor: pointer; }
+.tbl th { background: #1e3a5f; color: #fff; padding: 9px 8px; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: 0; z-index: 3; user-select: none; cursor: pointer; }
 .tbl th .arr { font-size: 10px; margin-left: 3px; opacity: .8; }
 .tbl td { padding: 9px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
 .tbl tr.rec:active { background: #f0f9ff; }
