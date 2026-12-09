@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let records = [], filterStatus = "", editingId = null, expandedId = null, curPage = "records", currentUser = null;
+let records = [], filterStatus = "", filterSale = "", filterPhoto = false, editingId = null, expandedId = null, curPage = "records", currentUser = null;
 let batchMode = false, fieldFilter = null;
 const selectedIds = new Set();
 
@@ -206,7 +206,7 @@ function onXChange(e) {
 
 async function exportXlsx(list, w) {
   await loadJs("/static/vendor/xlsx.full.min.js");
-  const fields = [["日期", "report_date"], ["车编号", "vehicle_no"], ["现象", "symptom"], ["原因", "cause"], ["措施", "action"], ["状态", "status"], ["记录人", "reporter"], ["解决人", "owner"], ["备注", "remark"]];
+  const fields = [["日期", "report_date"], ["车编号", "vehicle_no"], ["销售状态", "sale_status"], ["现象", "symptom"], ["原因", "cause"], ["措施", "action"], ["状态", "status"], ["记录人", "reporter"], ["解决人", "owner"], ["备注", "remark"]];
   const rows = list.map(r => Object.fromEntries(fields.map(([zh, k]) => [zh, r[k] || ""])));
   const ws = XLSX.utils.json_to_sheet(rows);
   ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
@@ -629,6 +629,22 @@ async function loadMePage() {
 
 const doLogout = async () => { await api("/api/auth/logout", { method: "POST" }); showAuth(); };
 $("#btn-logout").onclick = doLogout;
+$("#btn-chpin").onclick = () => {
+  ["#p-old", "#p-new", "#p-new2"].forEach(id => { $(id).value = ""; });
+  $("#p-modal").hidden = false;
+};
+$("#p-close").onclick = () => { $("#p-modal").hidden = true; };
+$("#p-modal").onclick = e => { if (e.target === $("#p-modal")) $("#p-modal").hidden = true; };
+$("#p-apply").onclick = async () => {
+  const oldPin = $("#p-old").value.trim(), p1 = $("#p-new").value.trim(), p2 = $("#p-new2").value.trim();
+  if (!/^\d{4,8}$/.test(p1)) { alert("新 PIN 需为 4-8 位数字"); return; }
+  if (p1 !== p2) { alert("两次输入的新 PIN 不一致"); return; }
+  const r = await api("/api/auth/change-pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ old_pin: oldPin, new_pin: p1 }) });
+  const d = await r.json();
+  if (!r.ok) { alert(d.detail || "修改失败"); return; }
+  $("#p-modal").hidden = true;
+  toast("密码已修改");
+};
 $("#btn-quit").onclick = async () => { if (confirm("确定退出登录？")) doLogout(); };
 
 /* ---------- 更改记录 ---------- */
@@ -707,7 +723,7 @@ function attachSwipe(el) {
   el.addEventListener("touchcancel", () => { swiping = false; inner.style.transition = ""; if (!el._open) inner.style.transform = ""; });
 }
 async function jumpToRecord(rid) {
-  filterStatus = ""; $("#q").value = "";
+  filterStatus = ""; filterSale = ""; filterPhoto = false; $("#q").value = "";
   showPage("records");
   await Promise.all([loadChips(), loadRecords()]);
   if (!records.some(x => x.id === rid)) { alert("这条记录不存在（可能已删除）"); return; }
@@ -735,9 +751,15 @@ async function loadChips() {
   const chips = [{ k: "", label: "全部", n: s.total }, { k: "已记录", n: s.by_status["已记录"] || 0 }, { k: "处理中", n: s.by_status["处理中"] || 0 }, { k: "待定", n: s.by_status["待定"] || 0 }, { k: "已解决", n: s.by_status["已解决"] || 0 }];
   $("#stat-row").innerHTML = chips.map(c =>
     `<button class="chip ${filterStatus === c.k ? "active" : ""}" data-s="${c.k}">${c.label || c.k}<span class="n">${c.n}</span></button>`).join("") +
+    ["总装", "已售"].map(k =>
+      `<button class="chip dim ${filterSale === k ? "active" : ""}" data-sale="${k}">${k}<span class="n">${s.by_sale?.[k] || 0}</span></button>`).join("") +
+    `<button class="chip dim ${filterPhoto ? "active" : ""}" id="chip-photo">📷有图<span class="n">${s.n_photos || 0}</span></button>` +
     `<button class="chip" id="btn-batch">☑ 批量</button>`;
   $("#stat-row").querySelectorAll(".chip[data-s]").forEach(el =>
     el.onclick = () => { filterStatus = el.dataset.s; loadChips(); loadRecords(); });
+  $("#stat-row").querySelectorAll(".chip[data-sale]").forEach(el =>
+    el.onclick = () => { filterSale = filterSale === el.dataset.sale ? "" : el.dataset.sale; loadChips(); loadRecords(); });
+  $("#chip-photo").onclick = () => { filterPhoto = !filterPhoto; loadChips(); loadRecords(); };
   $("#btn-batch").onclick = () => toggleBatch();
   updHeadH();
 }
@@ -753,6 +775,8 @@ function toggleBatch(on) {
 
 async function loadRecords() {
   const qs = new URLSearchParams({ q: $("#q").value, status: filterStatus });
+  if (filterSale) qs.set("sale_status", filterSale);
+  if (filterPhoto) qs.set("has_photo", "1");
   if (fieldFilter) qs.set(fieldFilter.k, fieldFilter.v);
   const r = await api("/api/records?" + qs);
   records = await r.json();
@@ -819,7 +843,7 @@ function renderList() {
     body += `<tr class="rec ${open ? "open" : ""} ${selectedIds.has(r.id) ? "sel" : ""}" data-id="${r.id}">
       ${batchMode ? `<td class="ck"><input type="checkbox" ${selectedIds.has(r.id) ? "checked" : ""}></td>` : ""}
       <td class="c-date">${dateCell}</td>
-      <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}</td>
+      <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}<div class="vno-row2">${(r.photo_ids || []).length ? '<span class="ph-ico" title="有照片">📷</span>' : ""}${r.sale_status ? `<span class="vno-tag ${r.sale_status === "已售" ? "sold" : "assy"}">${esc(r.sale_status)}</span>` : ""}</div></td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
       <td>${sel}</td>
       <td>${nameCell(r.reporter)}</td>
@@ -828,7 +852,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 8 : 7}">
       <div class="detail">
-        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("销售状态", r.sale_status)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
@@ -921,14 +945,16 @@ $("#b-set").onclick = async () => {
     $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
   }
   $("#b-status").value = "";
+  $("#b-sale").value = "";
   $("#b-symptom").value = "";
   $("#b-action").value = "";
   $("#b-modal").hidden = false;
 };
 $("#b-apply").onclick = async () => {
-  const body = { ids: [...selectedIds], status: $("#b-status").value, symptom: $("#b-symptom").value.trim(),
-    action: $("#b-action").value.trim(), reporter: $("#b-reporter").value, owner: $("#b-owner").value };
-  if (!body.status && !body.symptom && !body.action && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
+  const body = { ids: [...selectedIds], status: $("#b-status").value, sale_status: $("#b-sale").value,
+    symptom: $("#b-symptom").value.trim(), action: $("#b-action").value.trim(),
+    reporter: $("#b-reporter").value, owner: $("#b-owner").value };
+  if (!body.status && !body.sale_status && !body.symptom && !body.action && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
   $("#b-modal").hidden = true;
   const r = await api("/api/records/batch", { method: "POST", body });
   const d = await r.json().catch(() => ({}));
@@ -1020,9 +1046,11 @@ function previewQuick() {
   $("#quick-preview").innerHTML =
     `<div class="pr"><span class="pk">车编号</span>${esc(p.vehicle_no) || '<span style="color:#9ca3af">无</span>'}</div>` +
     row2("现象", p.symptom) + row2("原因", p.cause) + row2("方案", p.action) +
-    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : p.status === "待定" ? "#6d28d9" : "#64748b"}">${p.status}</b></div>`;
+    `<div class="pr"><span class="pk">状态</span><b style="color:${p.status === "已解决" ? "#15803d" : p.status === "处理中" ? "#b45309" : p.status === "待定" ? "#6d28d9" : "#64748b"}">${p.status}</b></div>` +
+    `<div class="pr"><span class="pk">销售状态</span>${esc($("#q-sale").value)}</div>`;
 }
 $("#quick-text").oninput = previewQuick;
+$("#q-sale").onchange = previewQuick;
 
 /* 扫条码：优先实时取景识别（需HTTPS），相机不可用回退拍照解码 */
 let scanReader = null, scanCb = null;
@@ -1143,7 +1171,7 @@ $("#btn-quick-save").onclick = async () => {
   const p = parseQuick($("#quick-text").value);
   if (!p.symptom) p.symptom = $("#quick-text").value.trim();
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", " ");
-  const r = await api("/api/records", { method: "POST", body: { ...p, report_date: now } });
+  const r = await api("/api/records", { method: "POST", body: { ...p, sale_status: $("#q-sale").value, report_date: now } });
   if (!r.ok) { $("#quick-msg").textContent = "保存失败"; return; }
   $("#quick-text").value = "";
   previewQuick();
@@ -1325,7 +1353,7 @@ async function loadStatsPage() {
         fieldFilter = null;
         $("#q").value = el.dataset.kw;
       }
-      filterStatus = "";
+      filterStatus = ""; filterSale = ""; filterPhoto = false;
       showPage("records");
       loadChips(); loadRecords();
     });
@@ -1428,10 +1456,11 @@ function openModal(r) {
   const en = $("#r-expected-new");
   if (en) en.value = "";
   $("#r-status").value = r?.status || "已记录";
+  $("#r-sale").value = r?.sale_status || "已售";
   const adm = currentUser?.role === "admin";
-  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/提报人/期望处理人/日期
+  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/销售状态/提报人/期望处理人/日期
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
-  ["#r-vehicle", "#r-symptom", "#r-date", "#r-status"]
+  ["#r-vehicle", "#r-symptom", "#r-date", "#r-status", "#r-sale"]
     .forEach(s => $(s).disabled = !repOk);
   $("#r-scan").disabled = !repOk;
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
@@ -1483,7 +1512,7 @@ function swipeClose(modal) {
   modal.addEventListener("touchend", end);
   modal.addEventListener("touchcancel", end);
 }
-["#modal", "#x-modal", "#b-modal"].forEach(id => swipeClose($(id)));
+["#modal", "#x-modal", "#b-modal", "#p-modal"].forEach(id => swipeClose($(id)));
 
 $("#m-close").onclick = () => $("#modal").hidden = true;
 $("#modal").onclick = e => { if (e.target === $("#modal")) $("#modal").hidden = true; };
@@ -1506,6 +1535,7 @@ $("#m-save").onclick = async () => {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
     action: $("#r-action").value, owner: $("#r-expected").value,
     reporter: $("#r-owner").value, status: $("#r-status").value,
+    sale_status: $("#r-sale").value,
     remark: $("#r-remark").value, report_date: $("#r-date").value.replace("T", " "),
   };
   if (!body.symptom.trim()) { alert("请填写故障现象"); return; }

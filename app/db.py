@@ -82,6 +82,8 @@ def init():
             ("ALTER TABLE users ADD COLUMN intro TEXT DEFAULT ''", None),
             ("ALTER TABLE users ADD COLUMN alias TEXT DEFAULT ''", None),
             ("ALTER TABLE records ADD COLUMN expected_owner TEXT DEFAULT ''", None),
+            ("ALTER TABLE records ADD COLUMN sale_status TEXT DEFAULT ''",
+             "UPDATE records SET sale_status=CASE WHEN vehicle_no!='' THEN '总装' ELSE '已售' END"),
             ("""CREATE TABLE IF NOT EXISTS device_tokens (
                 token TEXT PRIMARY KEY,
                 user_id INTEGER NOT NULL,

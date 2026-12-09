@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=102">
+<link rel="stylesheet" href="/static/style.css?v=107">
 </head>
 <body>
 
@@ -69,6 +69,9 @@
       <button id="btn-voice" class="voice-hold" hidden>🎤 语音输入</button>
       <div id="voice-tip" class="voice-tip">💡 也可以点输入框，用手机键盘上的 <b>话筒键</b> 直接说</div>
       <div id="quick-preview" class="quick-preview" hidden></div>
+      <label class="q-sale-row">销售状态
+        <select id="q-sale"><option>已售</option><option>总装</option></select>
+      </label>
       <button id="btn-quick-save" class="primary block" disabled>保存记录</button>
       <div id="quick-msg" class="msg ok-msg"></div>
       <div class="quick-or">—— 或填写完整表单 ——</div>
@@ -101,7 +104,10 @@
           <span><span id="me-name" class="me-name"></span><div id="me-alias" class="me-alias"></div></span>
           <span id="me-role" class="badge"></span>
         </div>
-        <button id="btn-logout" class="danger block" style="margin-top:12px">退出登录</button>
+        <div class="grid2" style="margin-top:12px">
+          <button id="btn-chpin" class="secondary block">修改密码</button>
+          <button id="btn-logout" class="danger block">退出登录</button>
+        </div>
       </div>
       <div class="stat-card" id="card-pending" hidden>
         <h3>待审批的新用户</h3>
@@ -132,6 +138,9 @@
       <label>状态
         <select id="b-status"><option value="">— 不变 —</option><option>已记录</option><option>处理中</option><option>待定</option><option>已解决</option></select>
       </label>
+      <label>销售状态
+        <select id="b-sale"><option value="">— 不变 —</option><option>总装</option><option>已售</option></select>
+      </label>
       <label>故障现象
         <input id="b-symptom" placeholder="留空不修改">
       </label>
@@ -145,6 +154,22 @@
         <select id="b-owner"><option value="">— 不变 —</option></select>
       </label>
       <div class="sheet-actions"><button id="b-apply" class="primary">应用到所选记录</button></div>
+    </div>
+  </div>
+
+  <div id="p-modal" class="modal" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h2>修改密码</h2><button id="p-close" class="ghost">✕</button></div>
+      <label>旧 PIN
+        <input id="p-old" type="password" inputmode="numeric" placeholder="输入当前 PIN">
+      </label>
+      <label>新 PIN
+        <input id="p-new" type="password" inputmode="numeric" placeholder="4-8 位数字">
+      </label>
+      <label>确认新 PIN
+        <input id="p-new2" type="password" inputmode="numeric" placeholder="再输一遍">
+      </label>
+      <div class="sheet-actions"><button id="p-apply" class="primary">保存新密码</button></div>
     </div>
   </div>
 
@@ -172,6 +197,9 @@
         <input id="r-vehicle" placeholder="如 174080" enterkeyhint="next">
         <button id="r-scan" type="button" class="scan-btn" title="扫条码">📷</button>
       </div>
+    </label>
+    <label>销售状态
+      <select id="r-sale" enterkeyhint="next"><option>已售</option><option>总装</option></select>
     </label>
     <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
@@ -258,6 +286,6 @@
 
 <script src="/static/vendor/quagga.min.js"></script>
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=102"></script>
+<script src="/static/app.js?v=107"></script>
 </body>
 </html>

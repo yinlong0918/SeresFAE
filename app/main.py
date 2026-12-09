@@ -1,6 +1,7 @@
 import os
 import time
 import uuid
+from typing import List
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
@@ -146,6 +147,17 @@ def device_login(body: DeviceIn, resp: Response):
     return user
 
 
+class PinChangeIn(BaseModel):
+    old_pin: str = ""
+    new_pin: str = ""
+
+
+@app.post("/api/auth/change-pin")
+def change_pin(body: PinChangeIn, user=Depends(auth.current_user)):
+    auth.change_pin(user["id"], body.old_pin, body.new_pin)
+    return {"ok": True}
+
+
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
     token = request.cookies.get(auth.SESSION_COOKIE)
@@ -200,14 +212,16 @@ class RecordIn(BaseModel):
     remark: str = ""
     reporter: str = ""
     report_date: str = ""
+    sale_status: str = ""
 
 
-FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, created_at, updated_at"
+FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, created_at, updated_at"
 
 
 @app.get("/api/records")
 def list_records(q: str = "", status: str = "", owner: str = "", reporter: str = "",
-                 vno: str = "", date: str = "", user=Depends(auth.current_user)):
+                 vno: str = "", date: str = "", sale_status: str = "", has_photo: str = "",
+                 user=Depends(auth.current_user)):
     sql, args = f"SELECT {FIELDS} FROM records", []
     where = []
     if q:
@@ -232,6 +246,11 @@ def list_records(q: str = "", status: str = "", owner: str = "", reporter: str =
     if date:
         where.append("report_date LIKE ?")
         args.append(f"{date}%")
+    if sale_status:
+        where.append("sale_status=?")
+        args.append(sale_status)
+    if has_photo in ("1", "true"):
+        where.append("EXISTS (SELECT 1 FROM record_photos rp WHERE rp.record_id = records.id)")
     if where:
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY report_date DESC, id DESC"
@@ -345,9 +364,12 @@ def stats(user=Depends(auth.current_user)):
                       conn.execute("SELECT vehicle_no, COUNT(*) FROM records WHERE vehicle_no != '' GROUP BY vehicle_no ORDER BY 2 DESC, 1 LIMIT 10").fetchall()]
         daily_status = [dict(r) for r in conn.execute(
             "SELECT substr(report_date,1,10) d, status, COUNT(*) n FROM records WHERE report_date != '' GROUP BY d, status").fetchall()]
+        by_sale = dict(conn.execute("SELECT sale_status, COUNT(*) FROM records GROUP BY sale_status").fetchall())
+        n_photos = conn.execute("SELECT COUNT(DISTINCT record_id) FROM record_photos").fetchone()[0]
     return {
         "total": len(rows), "by_status": by_status, "by_reporter": by_reporter, "by_date": by_date,
         "by_owner": by_owner, "by_vehicle": by_vehicle, "daily_status": daily_status,
+        "by_sale": by_sale, "n_photos": n_photos,
         "categories": _count_kw(rows, ("symptom", "cause"), CATS),
         "actions": _count_kw(rows, ("action", "remark"), ACTS),
     }
@@ -358,11 +380,11 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
     uname = user.get("display_name") or user["nickname"]
     with db.db() as conn:
         cur = conn.execute(
-            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, created_by)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, created_by)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              body.owner.strip() or uname, body.owner.strip() or uname, body.status, body.remark.strip(),
-             uname, body.report_date.strip(), user["id"]),
+             uname, body.report_date.strip(), body.sale_status.strip() or "已售", user["id"]),
         )
         rid = cur.lastrowid
         log_change(conn, rid, user, "新增", "", f"{body.vehicle_no or '无车号'} {body.symptom.strip()[:50]}")
@@ -371,7 +393,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
 
 FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
                 "owner": "解决人", "status": "状态", "remark": "备注",
-                "reporter": "记录人", "report_date": "日期"}
+                "reporter": "记录人", "report_date": "日期", "sale_status": "销售状态"}
 
 
 def log_change(conn, rid: int, user, field: str, old: str, new: str):
@@ -413,9 +435,10 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             raise HTTPException(403, "无权修改：" + "、".join(denied))
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
-               reporter=?, report_date=?, updated_at=datetime('now','localtime') WHERE id=?""",
+               reporter=?, report_date=?, sale_status=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
-             vals["owner"], vals["owner"], body.status, body.remark.strip(), vals["reporter"], body.report_date.strip(), rid),
+             vals["owner"], vals["owner"], body.status, body.remark.strip(), vals["reporter"], body.report_date.strip(),
+             body.sale_status.strip() or old["sale_status"] or "已售", rid),
         )
         for k, label, new_v in changed:
             log_change(conn, rid, user, label, old[k], new_v)
@@ -449,12 +472,13 @@ def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
 
 
 class BatchIn(BaseModel):
-    ids: list[int]
+    ids: List[int]
     status: str = ""
     reporter: str = ""
     owner: str = ""
     symptom: str = ""
     action: str = ""
+    sale_status: str = ""
     delete: bool = False
 
 
@@ -488,13 +512,15 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
         return {"ok": deleted, "denied": 0}
     if body.status and body.status not in ("已记录", "处理中", "待定", "已解决"):
         raise HTTPException(400, "状态无效")
+    if body.sale_status and body.sale_status not in ("总装", "已售"):
+        raise HTTPException(400, "销售状态无效")
     if not is_admin and (body.reporter or body.owner):
         raise HTTPException(403, "只有管理员可以批量修改记录人/解决人")
     names = {user.get("nickname"), user.get("display_name")} - {""}
     ok = denied = 0
     with db.db() as conn:
         for rid in body.ids:
-            old = conn.execute("SELECT status, reporter, owner, symptom, action FROM records WHERE id=?", (rid,)).fetchone()
+            old = conn.execute("SELECT status, reporter, owner, symptom, action, sale_status FROM records WHERE id=?", (rid,)).fetchone()
             if not old:
                 denied += 1
                 continue
@@ -505,6 +531,12 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                     continue
                 sets["status"] = body.status
                 logs.append(("状态", old["status"], body.status))
+            if body.sale_status and (old["sale_status"] or "") != body.sale_status:
+                if not (is_admin or (old["reporter"] or "") in names):
+                    denied += 1
+                    continue
+                sets["sale_status"] = body.sale_status
+                logs.append(("销售状态", old["sale_status"] or "", body.sale_status))
             if body.symptom and (old["symptom"] or "") != body.symptom:
                 if not (is_admin or (old["reporter"] or "") in names):
                     denied += 1
@@ -559,7 +591,7 @@ PHOTO_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "photos")
 
 
 @app.post("/api/records/{rid}/photos", status_code=201)
-async def add_photos(rid: int, files: list[UploadFile] = File(...), user=Depends(auth.current_user)):
+async def add_photos(rid: int, files: List[UploadFile] = File(...), user=Depends(auth.current_user)):
     if len(files) > 9:
         raise HTTPException(400, "一次最多上传9张")
     os.makedirs(PHOTO_DIR, exist_ok=True)
@@ -580,6 +612,18 @@ async def add_photos(rid: int, files: list[UploadFile] = File(...), user=Depends
     return {"ids": saved}
 
 
+_HEIC_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"heis", b"hevm", b"mif1", b"msf1"}
+
+
+def _is_heic(path: str) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(16)
+        return head[4:8] == b"ftyp" and head[8:12] in _HEIC_BRANDS
+    except OSError:
+        return False
+
+
 @app.get("/api/photos/{pid}")
 def get_photo(pid: int, user=Depends(auth.current_user)):
     with db.db() as conn:
@@ -589,6 +633,16 @@ def get_photo(pid: int, user=Depends(auth.current_user)):
     path = os.path.join(PHOTO_DIR, row["filename"])
     if not os.path.isfile(path):
         raise HTTPException(404)
+    if _is_heic(path):
+        conv = path + ".conv.jpg"
+        try:
+            if not os.path.isfile(conv) or os.path.getmtime(conv) < os.path.getmtime(path):
+                import pillow_heif
+                pillow_heif.open_heif(path).to_pillow().save(conv, "JPEG", quality=88)
+            if os.path.isfile(conv):
+                path = conv
+        except Exception:
+            pass
     return FileResponse(path, media_type="image/jpeg")
 
 

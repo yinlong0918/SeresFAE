@@ -49,6 +49,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .stat-row { display: flex; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
 .chip { padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid #d1d5db; font-size: 14px; color: #374151; }
 .chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+.chip.dim { border-style: dashed; color: #6b7280; font-size: 13px; padding: 5px 11px; }
+.chip.dim.active { background: #0e7490; color: #fff; border-color: #0e7490; border-style: solid; }
 .chip .n { font-weight: 700; margin-left: 4px; }
 
 .list { padding: 0 12px; }
@@ -69,6 +71,13 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .tbl tr.rec.open { background: #eff6ff; }
 .tbl .c-vno { font-weight: 700; color: #1e3a5f; white-space: nowrap; }
 .tbl .c-vno.none { color: #9ca3af; font-weight: 400; }
+.vno-row2 { display: flex; align-items: center; gap: 4px; margin-top: 3px; min-height: 14px; }
+.ph-ico { font-size: 11px; line-height: 1; }
+.vno-tag { display: inline-block; font-size: 10px; font-weight: 400; line-height: 1.4; padding: 0 5px; border-radius: 4px; }
+.vno-tag.assy { background: #dbeafe; color: #1d4ed8; }
+.vno-tag.sold { background: #fef3c7; color: #92400e; }
+.q-sale-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #374151; margin: 8px 0; }
+.q-sale-row select { flex: 1; }
 .tbl .c-sym { min-width: 0; max-width: 110px; }
 .c-sym-in { max-height: 2.7em; overflow-y: auto; white-space: pre-wrap; line-height: 1.35; }
 .tbl .c-date { white-space: nowrap; font-size: 11px; color: #6b7280; line-height: 1.25; }
