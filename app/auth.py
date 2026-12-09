@@ -129,6 +129,23 @@ def set_pin(nickname: str, pin: str) -> dict:
         return _user_dict(row)
 
 
+def change_pin(user_id: int, old_pin: str, new_pin: str) -> None:
+    """已登录用户改 PIN：已设过 PIN 的需先验旧 PIN。"""
+    if not re.fullmatch(r"\d{4,8}", new_pin or ""):
+        raise HTTPException(400, "新 PIN 需为 4-8 位数字")
+    with db() as conn:
+        row = conn.execute("SELECT pin_hash FROM users WHERE id=?", (user_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "没有这个人")
+        if row["pin_hash"]:
+            salt, stored = row["pin_hash"].split(":", 1)
+            if not (old_pin and hmac.compare_digest(_hash_pin(old_pin, salt), stored)):
+                raise HTTPException(401, "旧 PIN 不正确")
+        salt = secrets.token_hex(16)
+        conn.execute("UPDATE users SET pin_hash=?, failed_attempts=0, locked_until=NULL WHERE id=?",
+                     (salt + ":" + _hash_pin(new_pin, salt), user_id))
+
+
 # GB2312 一级汉字按拼音排序的分界字表：落在哪个区间就是哪个首字母
 _GB_BOUNDS = "啊芭擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝"
 _GB_LETTERS = "ABCDEFGHJKLMNOPQRSTWXYZ"
