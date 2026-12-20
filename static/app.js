@@ -790,6 +790,7 @@ const row = (k, v, long) => v
 const COLS = [
   { k: "report_date", label: "日期" },
   { k: "vehicle_no", label: "车编号" },
+  { k: "city", label: "城市" },
   { k: "symptom", label: "故障现象" },
   { k: "status", label: "状态" },
   { k: "reporter", label: "记录人" },
@@ -844,13 +845,14 @@ function renderList() {
       ${batchMode ? `<td class="ck"><input type="checkbox" ${selectedIds.has(r.id) ? "checked" : ""}></td>` : ""}
       <td class="c-date">${dateCell}</td>
       <td class="c-vno ${r.vehicle_no ? "" : "none"}">${esc(r.vehicle_no) || "—"}<div class="vno-row2">${(r.photo_ids || []).length ? '<span class="ph-ico" title="有照片">📷</span>' : ""}${r.sale_status ? `<span class="vno-tag ${r.sale_status === "已售" ? "sold" : "assy"}">${esc(r.sale_status)}</span>` : ""}</div></td>
+      <td class="c-city">${esc(r.city) || "—"}</td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.symptom)}</div></td>
-      <td>${sel}</td>
-      <td>${nameCell(r.reporter)}</td>
+      <td class="c-st">${sel}</td>
+      <td class="c-name">${nameCell(r.reporter)}</td>
       <td class="c-sym"><div class="c-sym-in">${esc(r.action) || "—"}</div></td>
-      <td>${nameCell(r.owner)}</td>
+      <td class="c-name">${nameCell(r.owner)}</td>
     </tr>`;
-    if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 8 : 7}">
+    if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 9 : 8}">
       <div class="detail">
         ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("销售状态", r.sale_status)}${row("城市", r.city)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>

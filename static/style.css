@@ -91,7 +91,9 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .tbl .c-date { white-space: nowrap; font-size: 11px; color: #6b7280; line-height: 1.25; }
 .tbl .c-date .d-tm { color: #9ca3af; font-size: 10px; }
 .tbl .badge { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
-.tbl th:nth-child(4), .tbl td:nth-child(4) { white-space: nowrap; }
+.tbl .c-st { white-space: nowrap; }
+.tbl .c-name { width: 4em; max-width: 4em; word-break: break-all; }
+.tbl .c-city { font-size: 12px; color: #6b7280; white-space: nowrap; }
 
 /* 我的 */
 .me-row { display: flex; align-items: center; gap: 10px; }

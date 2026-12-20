@@ -383,6 +383,28 @@ def stats(user=Depends(auth.current_user)):
     }
 
 
+_CITY_NAMES = sorted(
+    "北京 上海 天津 重庆 广州 深圳 成都 杭州 武汉 西安 南京 苏州 郑州 长沙 沈阳 青岛 宁波 大连 厦门 济南 "
+    "哈尔滨 长春 福州 合肥 昆明 南昌 贵阳 南宁 太原 石家庄 兰州 乌鲁木齐 呼和浩特 海口 三亚 拉萨 西宁 银川 "
+    "无锡 徐州 南通 常州 扬州 镇江 绍兴 嘉兴 金华 台州 温州 义乌 昆山 泉州 湛江 大同 东莞 佛山 珠海 汕头 "
+    "惠州 中山 江门 洛阳 烟台 潍坊 临沂 济宁 威海 唐山 保定 廊坊 襄阳 宜昌 株洲 绵阳 南充 柳州 桂林 芜湖 "
+    "赣州 九江 吉林 大庆 鞍山 咸阳 宝鸡 运城 临汾 新乡 焦作 许昌 南阳 商丘 周口 开封 安阳 沧州 衡水 邢台 "
+    "邯郸 秦皇岛 张家口 日照 德州 聊城 滨州 菏泽 淄博 泰安 枣庄 马鞍山 安庆 阜阳 蚌埠 上饶 宜春 齐齐哈尔".split(),
+    key=len, reverse=True)
+
+
+def _guess_city(vno: str) -> str:
+    """从车编号里识别城市名（已售车常写成 '12-08/合肥' '泉州' 这类）。"""
+    for c in _CITY_NAMES:
+        if c in (vno or ""):
+            return c
+    return ""
+
+
+def _resolve_city(city: str, vno: str, sale_status: str, fallback: str = "") -> str:
+    return city.strip() or _guess_city(vno) or ("重庆" if sale_status == "总装" else "") or fallback
+
+
 @app.post("/api/records", status_code=201)
 def create_record(body: RecordIn, user=Depends(auth.current_user)):
     uname = user.get("display_name") or user["nickname"]
@@ -393,7 +415,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              body.owner.strip() or uname, body.owner.strip() or uname, body.status, body.remark.strip(),
              uname, body.report_date.strip(), body.sale_status.strip() or "已售",
-             body.city.strip() or ("重庆" if body.sale_status.strip() == "总装" else ""), user["id"]),
+             _resolve_city(body.city, body.vehicle_no, body.sale_status.strip()), user["id"]),
         )
         rid = cur.lastrowid
         log_change(conn, rid, user, "新增", "", f"{body.vehicle_no or '无车号'} {body.symptom.strip()[:50]}")
@@ -448,7 +470,7 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              vals["owner"], vals["owner"], body.status, body.remark.strip(), vals["reporter"], body.report_date.strip(),
              body.sale_status.strip() or old["sale_status"] or "已售",
-             body.city.strip() or ("重庆" if (body.sale_status.strip() or old["sale_status"] or "") == "总装" and not (old["city"] or "").strip() else old["city"] or ""),
+             _resolve_city(body.city, body.vehicle_no, body.sale_status.strip() or old["sale_status"] or "", old["city"] or ""),
              rid),
         )
         for k, label, new_v in changed:
