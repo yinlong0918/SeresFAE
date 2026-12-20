@@ -444,8 +444,9 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
         is_admin = user.get("role") == "admin"
         is_reporter = bool(old["reporter"]) and old["reporter"] in names
         is_solver = bool(old["owner"]) and old["owner"] in names
+        owner_open = not (old["owner"] or "").strip()   # 解决人为空 → 所有人可编辑/认领
         SOLVER_FIELDS = {"cause", "action"}
-        vals = {"owner": body.owner.strip() or (old["reporter"] or ""),
+        vals = {"owner": body.owner.strip(),
                 "reporter": body.reporter.strip() or (old["reporter"] or "")}
         changed = []
         for k, label in FIELD_LABELS.items():
@@ -453,13 +454,14 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             new_v = new_v.strip() if isinstance(new_v, str) else new_v
             if (old[k] or "") != new_v:
                 changed.append((k, label, new_v))
+        full = is_reporter or owner_open
         denied = [
             label for k, label, new_v in changed
             if not is_admin and (
                 k == "reporter" or
-                (k in SOLVER_FIELDS and not (is_solver or is_reporter)) or
-                (k == "remark" and not (is_reporter or is_solver)) or
-                (k not in SOLVER_FIELDS and k != "remark" and not is_reporter)
+                (k in SOLVER_FIELDS and not (is_solver or full)) or
+                (k == "remark" and not (full or is_solver)) or
+                (k not in SOLVER_FIELDS and k != "remark" and not full)
             )
         ]
         if denied:
@@ -482,7 +484,9 @@ class StatusIn(BaseModel):
     status: str
 
 
-def _can_edit_status(user, reporter: str) -> bool:
+def _can_edit_status(user, reporter: str, owner: str = "") -> bool:
+    if not (owner or "").strip():
+        return True   # 解决人为空的记录所有人可改状态
     return user.get("role") == "admin" or bool(reporter) and reporter in (user.get("nickname"), user.get("display_name"))
 
 
@@ -491,10 +495,10 @@ def patch_status(rid: int, body: StatusIn, user=Depends(auth.current_user)):
     if body.status not in ("已记录", "处理中", "待定", "已解决"):
         raise HTTPException(400, "状态无效")
     with db.db() as conn:
-        old = conn.execute("SELECT status, reporter FROM records WHERE id=?", (rid,)).fetchone()
+        old = conn.execute("SELECT status, reporter, owner FROM records WHERE id=?", (rid,)).fetchone()
         if not old:
             raise HTTPException(404, "记录不存在")
-        if not _can_edit_status(user, old["reporter"] or ""):
+        if not _can_edit_status(user, old["reporter"] or "", old["owner"] or ""):
             raise HTTPException(403, "只有记录人和管理员可以修改状态")
         if old["status"] == body.status:
             return {"ok": True}
@@ -559,32 +563,34 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                 denied += 1
                 continue
             sets, logs = {}, []
+            owner_open = not (old["owner"] or "").strip()
+            rep_ok = is_admin or owner_open or (old["reporter"] or "") in names
             if body.status and old["status"] != body.status:
-                if not (is_admin or (old["reporter"] or "") in names):
+                if not rep_ok:
                     denied += 1
                     continue
                 sets["status"] = body.status
                 logs.append(("状态", old["status"], body.status))
             if body.sale_status and (old["sale_status"] or "") != body.sale_status:
-                if not (is_admin or (old["reporter"] or "") in names):
+                if not rep_ok:
                     denied += 1
                     continue
                 sets["sale_status"] = body.sale_status
                 logs.append(("销售状态", old["sale_status"] or "", body.sale_status))
             if body.city and (old["city"] or "") != body.city:
-                if not (is_admin or (old["reporter"] or "") in names):
+                if not rep_ok:
                     denied += 1
                     continue
                 sets["city"] = body.city
                 logs.append(("城市", old["city"] or "", body.city))
             if body.symptom and (old["symptom"] or "") != body.symptom:
-                if not (is_admin or (old["reporter"] or "") in names):
+                if not rep_ok:
                     denied += 1
                     continue
                 sets["symptom"] = body.symptom
                 logs.append(("故障现象", old["symptom"] or "", body.symptom))
             if body.action and (old["action"] or "") != body.action:
-                if not (is_admin or (old["reporter"] or "") in names or (old["owner"] or "") in names):
+                if not (rep_ok or (old["owner"] or "") in names):
                     denied += 1
                     continue
                 sets["action"] = body.action

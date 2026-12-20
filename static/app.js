@@ -800,7 +800,7 @@ const COLS = [
 const STATUSES = ["已记录", "处理中", "待定", "已解决"];
 const statusCls = s => s === "已解决" ? "ok" : s === "处理中" ? "wip" : s === "待定" ? "tbd" : "log";
 const isMe = v => !!v && [currentUser?.display_name, currentUser?.nickname].filter(Boolean).includes(v);
-const canEditStatus = r => !r || currentUser?.role === "admin" || isMe(r.reporter);
+const canEditStatus = r => !r || currentUser?.role === "admin" || isMe(r.reporter) || !(r.owner || "").trim();
 const aliasOf = n => (window.USER_ALIAS || {})[n] || "";
 const withAlias = n => !n ? n : n + (aliasOf(n) ? `（${aliasOf(n)}）` : "");
 const nameCell = n => !n ? "—" : esc(n) + (aliasOf(n) ? `<span class="u-alias">${esc(aliasOf(n))}</span>` : "");
@@ -1484,7 +1484,7 @@ function openModal(r) {
     if ($("#r-sale").value === "总装" && !$("#r-city").value.trim()) $("#r-city").value = "重庆";
   };
   const adm = currentUser?.role === "admin";
-  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/销售状态/城市/提报人/期望处理人/日期
+  const repOk = !r || adm || isMe(r.reporter) || !(r.owner || "").trim();   // 记录人（或解决人空缺→所有人）：车号/现象/状态/销售状态/城市/提报人/期望处理人/日期
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
   ["#r-vehicle", "#r-symptom", "#r-date", "#r-status", "#r-sale", "#r-city"]
     .forEach(s => $(s).disabled = !repOk);
