@@ -595,13 +595,15 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                     continue
                 sets["action"] = body.action
                 logs.append(("处理措施", old["action"] or "", body.action))
-            if body.owner and (old["owner"] or "") != body.owner:
-                if not rep_ok:
-                    denied += 1
-                    continue
-                sets["owner"] = body.owner
-                sets["expected_owner"] = body.owner
-                logs.append(("解决人", old["owner"] or "", body.owner))
+            if body.owner:
+                want_owner = "" if body.owner == "__clear__" else body.owner
+                if (old["owner"] or "") != want_owner:
+                    if not (rep_ok or (old["owner"] or "") in names):
+                        denied += 1
+                        continue
+                    sets["owner"] = want_owner
+                    sets["expected_owner"] = want_owner
+                    logs.append(("解决人", old["owner"] or "", want_owner or "（空）"))
             if is_admin:
                 if body.reporter and (old["reporter"] or "") != body.reporter:
                     sets["reporter"] = body.reporter

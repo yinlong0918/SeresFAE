@@ -943,7 +943,7 @@ $("#b-set").onclick = async () => {
     const r = await api("/api/auth/users");
     const opts = (await r.json()).filter(u => u.approved && !u.disabled)
       .map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}${u.alias ? "（" + esc(u.alias) + "）" : ""}</option>`).join("");
-    $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
+    $("#b-owner").innerHTML = `<option value="">— 不变 —</option><option value="__clear__">␣ 清空解决人</option>` + opts;
     if (isAdmin) $("#b-reporter").innerHTML = `<option value="">— 不变 —</option>` + opts;
   }
   $("#b-status").value = "";
