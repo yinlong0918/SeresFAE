@@ -552,8 +552,8 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
         raise HTTPException(400, "状态无效")
     if body.sale_status and body.sale_status not in ("总装", "已售"):
         raise HTTPException(400, "销售状态无效")
-    if not is_admin and (body.reporter or body.owner):
-        raise HTTPException(403, "只有管理员可以批量修改记录人/解决人")
+    if not is_admin and body.reporter:
+        raise HTTPException(403, "只有管理员可以批量修改记录人")
     names = {user.get("nickname"), user.get("display_name")} - {""}
     ok = denied = 0
     with db.db() as conn:
@@ -595,14 +595,17 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                     continue
                 sets["action"] = body.action
                 logs.append(("处理措施", old["action"] or "", body.action))
+            if body.owner and (old["owner"] or "") != body.owner:
+                if not rep_ok:
+                    denied += 1
+                    continue
+                sets["owner"] = body.owner
+                sets["expected_owner"] = body.owner
+                logs.append(("解决人", old["owner"] or "", body.owner))
             if is_admin:
                 if body.reporter and (old["reporter"] or "") != body.reporter:
                     sets["reporter"] = body.reporter
                     logs.append(("记录人", old["reporter"] or "", body.reporter))
-                if body.owner and (old["owner"] or "") != body.owner:
-                    sets["owner"] = body.owner
-                    sets["expected_owner"] = body.owner
-                    logs.append(("解决人", old["owner"] or "", body.owner))
             if not sets:
                 continue
             conn.execute(

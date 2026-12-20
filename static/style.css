@@ -264,6 +264,7 @@ button:disabled { opacity: .45; }
 .sheet-head h2 { font-size: 17px; }
 .sheet-head .ghost { color: #6b7280; border-color: #d1d5db; font-size: 18px; padding: 4px 12px; }
 .sheet label { display: block; font-size: 13px; color: #6b7280; margin-bottom: 10px; }
+.sheet label[hidden] { display: none; }
 .sheet input, .sheet textarea, .sheet select { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; font-family: inherit; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet-actions { display: flex; gap: 10px; margin: 2px 0 14px; }

@@ -939,12 +939,12 @@ $("#b-set").onclick = async () => {
   $("#b-count").textContent = `已选 ${selectedIds.size} 条，留空的项不修改`;
   const isAdmin = currentUser?.role === "admin";
   $("#b-modal").querySelectorAll(".b-admin").forEach(el => el.hidden = !isAdmin);
-  if (isAdmin) {
+  {
     const r = await api("/api/auth/users");
     const opts = (await r.json()).filter(u => u.approved && !u.disabled)
       .map(u => `<option value="${esc(u.nickname)}">${esc(u.nickname)}${u.alias ? "（" + esc(u.alias) + "）" : ""}</option>`).join("");
-    $("#b-reporter").innerHTML = `<option value="">— 不变 —</option>` + opts;
     $("#b-owner").innerHTML = `<option value="">— 不变 —</option>` + opts;
+    if (isAdmin) $("#b-reporter").innerHTML = `<option value="">— 不变 —</option>` + opts;
   }
   $("#b-status").value = "";
   $("#b-sale").value = "";
