@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>赛力斯现场支持记录</title>
-<link rel="stylesheet" href="/static/style.css?v=107">
+<link rel="stylesheet" href="/static/style.css?v=108">
 </head>
 <body>
 
@@ -71,6 +71,9 @@
       <div id="quick-preview" class="quick-preview" hidden></div>
       <label class="q-sale-row">销售状态
         <select id="q-sale"><option>已售</option><option>总装</option></select>
+      </label>
+      <label class="q-sale-row">城市
+        <input id="q-city" list="dl-city" placeholder="总装默认重庆">
       </label>
       <button id="btn-quick-save" class="primary block" disabled>保存记录</button>
       <div id="quick-msg" class="msg ok-msg"></div>
@@ -141,6 +144,9 @@
       <label>销售状态
         <select id="b-sale"><option value="">— 不变 —</option><option>总装</option><option>已售</option></select>
       </label>
+      <label>城市
+        <input id="b-city" list="dl-city" placeholder="留空不修改">
+      </label>
       <label>故障现象
         <input id="b-symptom" placeholder="留空不修改">
       </label>
@@ -201,6 +207,10 @@
     <label>销售状态
       <select id="r-sale" enterkeyhint="next"><option>已售</option><option>总装</option></select>
     </label>
+    <label>城市
+      <input id="r-city" list="dl-city" placeholder="总装默认重庆" enterkeyhint="next">
+    </label>
+    <datalist id="dl-city"><option>重庆</option><option>成都</option><option>西安</option><option>上海</option><option>北京</option><option>广州</option><option>深圳</option><option>武汉</option></datalist>
     <label>故障现象<textarea id="r-symptom" rows="1" required enterkeyhint="next"></textarea></label>
     <div id="sim-symptom" class="sim-list" hidden></div>
     <div id="sim-list" class="sim-list" hidden></div>
@@ -286,6 +296,6 @@
 
 <script src="/static/vendor/quagga.min.js"></script>
 <script src="/static/vendor/zxing.min.js"></script>
-<script src="/static/app.js?v=107"></script>
+<script src="/static/app.js?v=108"></script>
 </body>
 </html>

@@ -77,7 +77,15 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .vno-tag.assy { background: #dbeafe; color: #1d4ed8; }
 .vno-tag.sold { background: #fef3c7; color: #92400e; }
 .q-sale-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #374151; margin: 8px 0; }
-.q-sale-row select { flex: 1; }
+.q-sale-row select, .q-sale-row input { flex: 1; }
+.grp-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grp { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; background: #fafafa; }
+.grp-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 6px; }
+.grp-h b { font-size: 15px; }
+.grp-h span { color: #6b7280; font-size: 12px; }
+.grp-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
+.grp-d { font-size: 11px; color: #9ca3af; margin-top: 6px; }
+@media (max-width: 420px) { .grp-wrap { grid-template-columns: 1fr; } }
 .tbl .c-sym { min-width: 0; max-width: 110px; }
 .c-sym-in { max-height: 2.7em; overflow-y: auto; white-space: pre-wrap; line-height: 1.35; }
 .tbl .c-date { white-space: nowrap; font-size: 11px; color: #6b7280; line-height: 1.25; }

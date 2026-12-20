@@ -213,14 +213,15 @@ class RecordIn(BaseModel):
     reporter: str = ""
     report_date: str = ""
     sale_status: str = ""
+    city: str = ""
 
 
-FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, created_at, updated_at"
+FIELDS = "id, seq, vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, city, created_at, updated_at"
 
 
 @app.get("/api/records")
 def list_records(q: str = "", status: str = "", owner: str = "", reporter: str = "",
-                 vno: str = "", date: str = "", sale_status: str = "", has_photo: str = "",
+                 vno: str = "", date: str = "", sale_status: str = "", city: str = "", has_photo: str = "",
                  user=Depends(auth.current_user)):
     sql, args = f"SELECT {FIELDS} FROM records", []
     where = []
@@ -249,6 +250,9 @@ def list_records(q: str = "", status: str = "", owner: str = "", reporter: str =
     if sale_status:
         where.append("sale_status=?")
         args.append(sale_status)
+    if city:
+        where.append("city=?")
+        args.append(city)
     if has_photo in ("1", "true"):
         where.append("EXISTS (SELECT 1 FROM record_photos rp WHERE rp.record_id = records.id)")
     if where:
@@ -365,11 +369,15 @@ def stats(user=Depends(auth.current_user)):
         daily_status = [dict(r) for r in conn.execute(
             "SELECT substr(report_date,1,10) d, status, COUNT(*) n FROM records WHERE report_date != '' GROUP BY d, status").fetchall()]
         by_sale = dict(conn.execute("SELECT sale_status, COUNT(*) FROM records GROUP BY sale_status").fetchall())
+        by_city = [{"label": k or "未定", "count": v} for k, v in
+                   conn.execute("SELECT city, COUNT(*) FROM records GROUP BY city ORDER BY 2 DESC").fetchall()]
+        sale_status_matrix = [dict(r) for r in conn.execute(
+            "SELECT sale_status g, status, COUNT(*) n FROM records GROUP BY g, status").fetchall()]
         n_photos = conn.execute("SELECT COUNT(DISTINCT record_id) FROM record_photos").fetchone()[0]
     return {
         "total": len(rows), "by_status": by_status, "by_reporter": by_reporter, "by_date": by_date,
         "by_owner": by_owner, "by_vehicle": by_vehicle, "daily_status": daily_status,
-        "by_sale": by_sale, "n_photos": n_photos,
+        "by_sale": by_sale, "by_city": by_city, "sale_status_matrix": sale_status_matrix, "n_photos": n_photos,
         "categories": _count_kw(rows, ("symptom", "cause"), CATS),
         "actions": _count_kw(rows, ("action", "remark"), ACTS),
     }
@@ -380,11 +388,12 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
     uname = user.get("display_name") or user["nickname"]
     with db.db() as conn:
         cur = conn.execute(
-            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, created_by)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO records (vehicle_no, symptom, cause, action, owner, expected_owner, status, remark, reporter, report_date, sale_status, city, created_by)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              body.owner.strip() or uname, body.owner.strip() or uname, body.status, body.remark.strip(),
-             uname, body.report_date.strip(), body.sale_status.strip() or "已售", user["id"]),
+             uname, body.report_date.strip(), body.sale_status.strip() or "已售",
+             body.city.strip() or ("重庆" if body.sale_status.strip() == "总装" else ""), user["id"]),
         )
         rid = cur.lastrowid
         log_change(conn, rid, user, "新增", "", f"{body.vehicle_no or '无车号'} {body.symptom.strip()[:50]}")
@@ -393,7 +402,7 @@ def create_record(body: RecordIn, user=Depends(auth.current_user)):
 
 FIELD_LABELS = {"vehicle_no": "车编号", "symptom": "故障现象", "cause": "原因分析", "action": "处理措施",
                 "owner": "解决人", "status": "状态", "remark": "备注",
-                "reporter": "记录人", "report_date": "日期", "sale_status": "销售状态"}
+                "reporter": "记录人", "report_date": "日期", "sale_status": "销售状态", "city": "城市"}
 
 
 def log_change(conn, rid: int, user, field: str, old: str, new: str):
@@ -435,10 +444,12 @@ def update_record(rid: int, body: RecordIn, user=Depends(auth.current_user)):
             raise HTTPException(403, "无权修改：" + "、".join(denied))
         conn.execute(
             """UPDATE records SET vehicle_no=?, symptom=?, cause=?, action=?, owner=?, expected_owner=?, status=?, remark=?,
-               reporter=?, report_date=?, sale_status=?, updated_at=datetime('now','localtime') WHERE id=?""",
+               reporter=?, report_date=?, sale_status=?, city=?, updated_at=datetime('now','localtime') WHERE id=?""",
             (body.vehicle_no.strip(), body.symptom.strip(), body.cause.strip(), body.action.strip(),
              vals["owner"], vals["owner"], body.status, body.remark.strip(), vals["reporter"], body.report_date.strip(),
-             body.sale_status.strip() or old["sale_status"] or "已售", rid),
+             body.sale_status.strip() or old["sale_status"] or "已售",
+             body.city.strip() or ("重庆" if (body.sale_status.strip() or old["sale_status"] or "") == "总装" and not (old["city"] or "").strip() else old["city"] or ""),
+             rid),
         )
         for k, label, new_v in changed:
             log_change(conn, rid, user, label, old[k], new_v)
@@ -479,6 +490,7 @@ class BatchIn(BaseModel):
     symptom: str = ""
     action: str = ""
     sale_status: str = ""
+    city: str = ""
     delete: bool = False
 
 
@@ -520,7 +532,7 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
     ok = denied = 0
     with db.db() as conn:
         for rid in body.ids:
-            old = conn.execute("SELECT status, reporter, owner, symptom, action, sale_status FROM records WHERE id=?", (rid,)).fetchone()
+            old = conn.execute("SELECT status, reporter, owner, symptom, action, sale_status, city FROM records WHERE id=?", (rid,)).fetchone()
             if not old:
                 denied += 1
                 continue
@@ -537,6 +549,12 @@ def batch_update(body: BatchIn, user=Depends(auth.current_user)):
                     continue
                 sets["sale_status"] = body.sale_status
                 logs.append(("销售状态", old["sale_status"] or "", body.sale_status))
+            if body.city and (old["city"] or "") != body.city:
+                if not (is_admin or (old["reporter"] or "") in names):
+                    denied += 1
+                    continue
+                sets["city"] = body.city
+                logs.append(("城市", old["city"] or "", body.city))
             if body.symptom and (old["symptom"] or "") != body.symptom:
                 if not (is_admin or (old["reporter"] or "") in names):
                     denied += 1

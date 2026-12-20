@@ -84,6 +84,8 @@ def init():
             ("ALTER TABLE records ADD COLUMN expected_owner TEXT DEFAULT ''", None),
             ("ALTER TABLE records ADD COLUMN sale_status TEXT DEFAULT ''",
              "UPDATE records SET sale_status=CASE WHEN vehicle_no!='' THEN '总装' ELSE '已售' END"),
+            ("ALTER TABLE records ADD COLUMN city TEXT DEFAULT ''",
+             "UPDATE records SET city='重庆' WHERE sale_status='总装' AND city=''"),
             ("""CREATE TABLE IF NOT EXISTS device_tokens (
                 token TEXT PRIMARY KEY,
                 user_id INTEGER NOT NULL,

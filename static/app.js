@@ -206,7 +206,7 @@ function onXChange(e) {
 
 async function exportXlsx(list, w) {
   await loadJs("/static/vendor/xlsx.full.min.js");
-  const fields = [["日期", "report_date"], ["车编号", "vehicle_no"], ["销售状态", "sale_status"], ["现象", "symptom"], ["原因", "cause"], ["措施", "action"], ["状态", "status"], ["记录人", "reporter"], ["解决人", "owner"], ["备注", "remark"]];
+  const fields = [["日期", "report_date"], ["车编号", "vehicle_no"], ["销售状态", "sale_status"], ["城市", "city"], ["现象", "symptom"], ["原因", "cause"], ["措施", "action"], ["状态", "status"], ["记录人", "reporter"], ["解决人", "owner"], ["备注", "remark"]];
   const rows = list.map(r => Object.fromEntries(fields.map(([zh, k]) => [zh, r[k] || ""])));
   const ws = XLSX.utils.json_to_sheet(rows);
   ws["!cols"] = [16, 12, 30, 30, 30, 8, 10, 10, 20].map(wch => ({ wch }));
@@ -852,7 +852,7 @@ function renderList() {
     </tr>`;
     if (open) body += `<tr class="detail-row"><td colspan="${batchMode ? 8 : 7}">
       <div class="detail">
-        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("销售状态", r.sale_status)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
+        ${row("现象", r.symptom, 1)}${row("原因", r.cause, 1)}${row("措施", r.action, 1)}${row("销售状态", r.sale_status)}${row("城市", r.city)}${row("解决人", withAlias(r.owner))}${row("记录人", withAlias(r.reporter))}${row("备注", r.remark)}${row("录入", r.created_at)}
         ${(r.photo_ids || []).length ? `<div class="ph-strip">${r.photo_ids.map(pid =>
           `<a href="/api/photos/${pid}" target="_blank"><div class="ph-item"><img src="/api/photos/${pid}" loading="lazy"></div></a>`).join("")}</div>` : ""}
       </div>
@@ -946,15 +946,16 @@ $("#b-set").onclick = async () => {
   }
   $("#b-status").value = "";
   $("#b-sale").value = "";
+  $("#b-city").value = "";
   $("#b-symptom").value = "";
   $("#b-action").value = "";
   $("#b-modal").hidden = false;
 };
 $("#b-apply").onclick = async () => {
   const body = { ids: [...selectedIds], status: $("#b-status").value, sale_status: $("#b-sale").value,
-    symptom: $("#b-symptom").value.trim(), action: $("#b-action").value.trim(),
+    city: $("#b-city").value.trim(), symptom: $("#b-symptom").value.trim(), action: $("#b-action").value.trim(),
     reporter: $("#b-reporter").value, owner: $("#b-owner").value };
-  if (!body.status && !body.sale_status && !body.symptom && !body.action && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
+  if (!body.status && !body.sale_status && !body.city && !body.symptom && !body.action && !body.reporter && !body.owner) { toast("先选要改的项", false); return; }
   $("#b-modal").hidden = true;
   const r = await api("/api/records/batch", { method: "POST", body });
   const d = await r.json().catch(() => ({}));
@@ -1171,7 +1172,7 @@ $("#btn-quick-save").onclick = async () => {
   const p = parseQuick($("#quick-text").value);
   if (!p.symptom) p.symptom = $("#quick-text").value.trim();
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", " ");
-  const r = await api("/api/records", { method: "POST", body: { ...p, sale_status: $("#q-sale").value, report_date: now } });
+  const r = await api("/api/records", { method: "POST", body: { ...p, sale_status: $("#q-sale").value, city: $("#q-city").value, report_date: now } });
   if (!r.ok) { $("#quick-msg").textContent = "保存失败"; return; }
   $("#quick-text").value = "";
   previewQuick();
@@ -1323,6 +1324,21 @@ function stackedDaily(items) {
     `<div class="dg-l"><i style="background:${STATUS_COLORS[s]}"></i>${s}</div>`).join("")}</div>`;
 }
 
+function saleGroupCard(s, g) {
+  const rows = (s.sale_status_matrix || []).filter(r => r.g === g);
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  if (!total) return "";
+  const bySt = Object.fromEntries(rows.map(r => [r.status, r.n]));
+  const rate = Math.round((bySt["已解决"] || 0) / total * 100);
+  const segs = ["已记录", "处理中", "待定", "已解决"].filter(k => bySt[k]).map(k =>
+    `<span class="sb-seg" style="width:${(bySt[k] / total * 100).toFixed(1)}%;background:${STATUS_COLORS[k]}"></span>`).join("");
+  const det = ["已记录", "处理中", "待定", "已解决"].map(k => bySt[k] ? `${k} ${bySt[k]}` : "").filter(Boolean).join(" · ");
+  return `<div class="grp link" data-kw="${g}" data-f="sale_status" title="点击查看该组记录">
+    <div class="grp-h"><b>${g}</b><span>${total} 条 · 解决率 ${rate}%</span></div>
+    <div class="sb-bar grp-bar">${segs}</div>
+    <div class="grp-d">${det}</div></div>`;
+}
+
 async function loadStatsPage() {
   const r = await api("/api/stats");
   const s = await r.json();
@@ -1336,14 +1352,18 @@ async function loadStatsPage() {
       </div>
       ${donut(["已记录", "处理中", "待定", "已解决"].map(k => ({ label: k, count: s.by_status[k] || 0, color: STATUS_COLORS[k] })))}
     </div>
+    <div class="stat-card wide"><h3>分组统计（销售状态）</h3><div class="stat-tip">点条目查看相关记录</div>
+      <div class="grp-wrap">${saleGroupCard(s, "总装")}${saleGroupCard(s, "已售") || '<div class="empty">暂无已售记录</div>'}</div>
+    </div>
+    <div class="stat-card"><h3>按城市</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.by_city, "#a78bfa", "city") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card wide"><h3>每日记录（按状态）</h3>${stackedDaily(s.daily_status)}</div>
     <div class="stat-card"><h3>故障类型分布</h3><div class="stat-tip">点条目查看相关记录</div>${bars(s.categories, "#60a5fa") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>处理措施分布</h3>${bars(s.actions, "#34d399") || '<div class="empty">暂无</div>'}</div>
     <div class="stat-card"><h3>按解决人</h3>${bars(s.by_owner, "#38bdf8", "owner")}</div>
     <div class="stat-card"><h3>按记录人</h3>${bars(s.by_reporter, "#fbbf24", "reporter")}</div>
     <div class="stat-card"><h3>问题车 TOP10</h3>${bars(s.by_vehicle, "#f472b6", "vno")}</div>`;
-  const FF_LABEL = { owner: "解决人", reporter: "记录人", vno: "车编号" };
-  $("#stats-body").querySelectorAll(".bar-row.link").forEach(el =>
+  const FF_LABEL = { owner: "解决人", reporter: "记录人", vno: "车编号", sale_status: "销售状态", city: "城市" };
+  $("#stats-body").querySelectorAll(".bar-row.link, .grp.link").forEach(el =>
     el.onclick = () => {
       const f = el.dataset.f;
       if (f) {
@@ -1368,7 +1388,7 @@ async function loadStatsPage() {
 }
 
 /* ---------- 编辑弹层：回车跳下一项 + 相似历史 ---------- */
-const FIELD_CHAIN = ["#r-vehicle", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-status", "#r-remark", "#r-date"];
+const FIELD_CHAIN = ["#r-vehicle", "#r-sale", "#r-city", "#r-symptom", "#r-cause", "#r-action", "#r-owner", "#r-expected", "#r-status", "#r-remark", "#r-date"];
 FIELD_CHAIN.forEach((sel, i) => {
   $(sel).addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -1457,10 +1477,14 @@ function openModal(r) {
   if (en) en.value = "";
   $("#r-status").value = r?.status || "已记录";
   $("#r-sale").value = r?.sale_status || "已售";
+  $("#r-city").value = r?.city || "";
+  $("#r-sale").onchange = () => {
+    if ($("#r-sale").value === "总装" && !$("#r-city").value.trim()) $("#r-city").value = "重庆";
+  };
   const adm = currentUser?.role === "admin";
-  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/销售状态/提报人/期望处理人/日期
+  const repOk = !r || adm || isMe(r.reporter);   // 记录人：车号/现象/状态/销售状态/城市/提报人/期望处理人/日期
   const solOk = !r || adm || isMe(r.owner);      // 解决人：原因/措施
-  ["#r-vehicle", "#r-symptom", "#r-date", "#r-status", "#r-sale"]
+  ["#r-vehicle", "#r-symptom", "#r-date", "#r-status", "#r-sale", "#r-city"]
     .forEach(s => $(s).disabled = !repOk);
   $("#r-scan").disabled = !repOk;
   // 提报人是编辑权限的身份锚点：编辑模式下非管理员一律锁定
@@ -1535,7 +1559,7 @@ $("#m-save").onclick = async () => {
     vehicle_no: $("#r-vehicle").value, symptom: $("#r-symptom").value, cause: $("#r-cause").value,
     action: $("#r-action").value, owner: $("#r-expected").value,
     reporter: $("#r-owner").value, status: $("#r-status").value,
-    sale_status: $("#r-sale").value,
+    sale_status: $("#r-sale").value, city: $("#r-city").value,
     remark: $("#r-remark").value, report_date: $("#r-date").value.replace("T", " "),
   };
   if (!body.symptom.trim()) { alert("请填写故障现象"); return; }
